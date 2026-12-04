@@ -1,0 +1,73 @@
+欧卡中控（安卓平板 ETS2/ATS 中控）工程评审材料
+生成时间：2026-12-04 10:30
+
+== 1. 目标与现状 ==
+目标：把一份 6 视图的 HTML 原型（1297 行，含 24 项 JS 交互）做成安卓平板中控，能显示真实遥测、能回注按键控制车辆灯光/雨刷/缓速器等。
+最终架构：安卓 app 为主体；SimHub 退化为数据网关（遥测下行 + 按键上行）；djson 产物降级为验证骨架。
+已实测：SimHub dashboard 按钮经 SimulatedKey 回注 Windows 虚拟键，F6 被监听器捕获（2026-12-04 09:23）。
+约束：用户偏好现成组件，反对手搓底层协议；PC 端必须存在（遥测源与按键注入目标都在游戏进程内）。
+
+== 2. 架构与链路 ==
+2.1 三段式
+安卓 app（UI + 交互 + 状态机）
+  ↕ WebSocket ws://<PC>:8889/ws
+SimHub 网关（遥测下行 + 按键上行）
+  ↕ 游戏进程内遥测 / Windows 系统按键
+ETS2 / ATS
+
+2.2 下行遥测
+握手五步：echo| → renderArea|1280,720,0 → mainTemplateLoading| → registerComponents|/DashTemplates/ETS2Hub/ETS2Hub.djson → mainTemplateLoaded|
+消息：CU（JSON，按控件 uid 索引的属性字典）
+实测：游戏未运行时不下发 CU；协议本身已确认，真实数据待游戏内验证。
+
+2.3 上行控制
+消息：componentDatas|{"<uid>":"pressed"} / {"<uid>":"released"}
+uid 以服务端 registerComponents 返回为准（实测构建期 99 被重编号为 1）。
+翻页：actionTriggered|7 下一页 / |6 上一页。
+
+2.4 端口约定
+SimHub 8889（WebSocket，必须保留）
+后视串流 WebRTC 8891、RTSP 8554
+本机 8888 已被 Resilio Sync 占用，HLS 关闭
+
+== 3. 实现度判定 ==
+3.1 交互：原型 24 项 JS 交互在 app 架构下 24/24 可实现，因全部是本地 DOM 状态，不依赖 SimHub。
+3.2 功能基准 15 项：12 项完全 + 2 项待游戏字段（回读闭环）+ 1 项无数据源（后视真实视频）。
+3.3 三项残留结论
+- 回读闭环：不该用视频解决。缺的是字段（灯光位掩码、雨刷档、缓速器已有 retarder_level）。若 SimHub 属性层不透，加一路只读 SCS SDK 通道，回注仍走 SimHub。
+- 导航实时定位：坐标只在 SCS SDK 层（coordinateX/Y/Z + rotation），SimHub 属性层不透。方案为 SDK 坐标 + base.scs 底图（ts-map），或直接复用 Truck Sim Navigator。
+- 后视真实视频：游戏无物理摄像头，只能是游戏渲染画面。选方案 A：虚拟副屏 + 低延迟串流 + app 内裁切。
+
+== 4. 后视方案 A 与本机实测 ==
+4.1 拓扑
+ETS2 窗口化 1920x1080 位于虚拟副屏 → F2 虚拟镜（窗口顶部横条）→ NVENC 1080p30 4-6Mbps → 局域网 → app 裁切显示。
+4.2 本机事实
+主屏 5120x2160@60，RTX 3060 Ti；GameViewer 虚拟显示适配器已装；ETS2 已装于 D:/SteamLibrary；Sunshine 未装；ffmpeg 8.1.1 + NVENC 可用；MediaMTX v1.22.1 已放入 tools/mediamtx。
+4.3 实测（详见实测/后视-A验证记录.md）
+- 采集+编码 -f null：540p 176 帧/6.00s=29.3fps；720p 177 帧/5.96s=29.5fps；drop=0
+- TCP MPEG-TS：285 帧/10.00s=28.5fps
+- RTSP 推入 MediaMTX：ffprobe 读到 h264/960x540/30fps；WebRTC 播放页 200
+- 静态桌面码率 0.91Mbps；MJPEG 720p30 实测 88Mbps 已排除
+4.4 踩到的坑
+- 8888 端口被 Resilio Sync 占用，MediaMTX 启动即退出
+- 用最小 yml 覆盖官方配置会让 rtspTransports 变空，ANNOUNCE 返回 400；必须改官方模板端口
+- ffmpeg 的 -f mpjpeg 响应头是 octet-stream，浏览器 <img> 播不了
+
+== 5. 现有工程资产 ==
+src/telemetry_schema.py：18 字段契约 + simhub_expression()，4 个字段 verified=False
+src/keymap.py：14 动作 VK 映射 + build_simulated_key()
+src/web/layout_spec.json：6 视图 118 控件
+src/dash_builder.py：编译为 .djson + .metadata
+build/build_dash.py：构建 CLI
+tests/：24 项 unittest
+tools/rearview_calibrator.html：裁切标定页（载入截图或流，拖框导出 crop JSON）
+tools/rearview_stream.ps1：一键拉起 MediaMTX + ffmpeg 推流，断流自动重连
+docs/03-后视-A方案.md：后视方案 A 本机版
+
+== 6. 待决问题 ==
+6.1 app 侧技术栈未定：WebView + 原型 HTML 改造 / 原生 Kotlin + Compose / Flutter。三者对视频组件、WebSocket 保活、离线缓存的支持差异大。
+6.2 遥测通道未验证：游戏已装但未启动，CU 帧与 18 字段真实性待验。
+6.3 回读字段未核实：lights_on 位掩码、雨刷档位、retarder 起始档。
+6.4 按键映射依赖玩家自定义键位，需可配置化。
+6.5 24 项交互从原型脚本迁到 app，需要状态层设计（乐观 UI + 回读校正），否则转向灯/雨刷会与游戏状态漂移。
+6.6 安全边界：行驶中禁用熄火/手刹、危险动作二次确认、最小命中区 96x64。

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>欧卡中控 V3 · 交互说明</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0E13'/%3E%3Cpath d='M6 22h20' stroke='%23F2A854' stroke-width='2'/%3E%3Cpath d='M8 17l8-9 8 9' stroke='%236FB6D2' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+:root{
+  --screen:#0A0E13; --panel:#111820; --panel2:#0D141B;
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+  --ink:#E7EDF2; --ink2:#B9C4CE; --dim:#7E8B97; --dim2:#5D6975;
+  --amber:#F2A854; --amber-soft:rgba(242,168,84,.13);
+  --cool:#6FB6D2; --warn:#E4705C;
+  --sans:"Barlow Semi Condensed","Noto Sans SC","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--screen);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1200px 520px at 50% -220px,rgba(111,182,210,.07),transparent 70%)}
+.wrap{max-width:940px;margin:0 auto;padding:56px 28px 72px}
+.eyebrow{font-size:11px;letter-spacing:.22em;color:var(--dim2);text-transform:uppercase}
+h1{font-size:40px;font-weight:600;letter-spacing:-.01em;line-height:1.12;margin:10px 0 8px}
+h1 em{font-style:normal;color:var(--amber)}
+.lead{color:var(--ink2);font-size:14.5px;line-height:1.75;max-width:62ch}
+.metaline{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{border:1px solid var(--line);border-radius:5px;padding:4px 9px;font-size:11px;color:var(--dim);letter-spacing:.06em}
+.chip b{color:var(--ink2);font-weight:500}
+h2{display:flex;align-items:baseline;gap:12px;font-size:19px;font-weight:600;letter-spacing:.01em;
+  margin:46px 0 6px;padding-top:20px;border-top:1px solid var(--line)}
+h2 span{font-size:11px;font-weight:500;color:var(--amber);letter-spacing:.16em}
+.sub{color:var(--dim);font-size:12.5px;line-height:1.7;margin-bottom:16px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.032),rgba(255,255,255,.012));
+  border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{text-align:left;font-size:11px;font-weight:500;color:var(--dim2);letter-spacing:.1em;
+  padding:0 10px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:11px 10px 11px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;color:var(--ink2);vertical-align:top;line-height:1.6}
+td:first-child{color:var(--ink);font-weight:500}
+td.k{font-variant-numeric:tabular-nums;color:var(--amber);letter-spacing:.02em}
+.small{font-size:11.5px;color:var(--dim2);line-height:1.7}
+.pages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.pg{border:1px solid var(--line);border-radius:8px;padding:13px 15px;background:var(--panel2)}
+.pg.on{border-color:rgba(242,168,84,.42);background:var(--amber-soft)}
+.pg i{display:block;font-size:10px;letter-spacing:.16em;color:var(--dim2);font-style:normal}
+.pg b{display:block;font-size:15px;margin-top:5px;font-weight:600}
+.pg.pg-1.on b,.pg.pg-1.on i{color:var(--amber)}
+.gb{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gb .card{padding:14px 16px}
+.gb h3{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.gb p{font-size:12px;color:var(--dim);line-height:1.75}
+.cams{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.cams b{font-size:11.5px;font-weight:500;color:var(--ink2);border:1px solid var(--line);
+  border-radius:4px;padding:4px 8px;background:var(--panel2)}
+.cams b i{font-style:normal;color:var(--amber);margin-right:5px;font-variant-numeric:tabular-nums}
+.note{border-left:2px solid var(--warn);background:rgba(228,112,92,.07);border-radius:0 6px 6px 0;
+  padding:12px 16px;font-size:12.5px;color:#E9B7AF;line-height:1.7}
+footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;font-size:11px;color:var(--dim2);letter-spacing:.05em}
+@media (max-width:720px){
+  .wrap{padding:38px 18px 56px}
+  h1{font-size:30px}
+  .pages,.gb{grid-template-columns:1fr}
+  table{table-layout:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">ETS2 · 第二屏中控 · 交互说明</div>
+  <h1>欧卡中控 <em>V3</em> 交互说明</h1>
+  <p class="lead">V3 是「按键 + 后视 + 电台」三页合一的中控屏：取消左侧页签，整屏上下划动翻页，后视页那一列机位用局部划动循环切换。本文只讲操作，不涉及实现。</p>
+  <div class="metaline">
+    <span class="chip">画布 <b>1280 × 720</b></span>
+    <span class="chip">页数 <b>3</b></span>
+    <span class="chip">机位 <b>8</b></span>
+    <span class="chip">单文件 <b>无外部依赖</b></span>
+  </div>
+
+  <h2><span>01</span>整屏翻页</h2>
+  <p class="sub">三页自上而下排列，左侧三根短杠指示当前位置（上=按键，中=后视，下=电台）。</p>
+  <div class="pages">
+    <div class="pg pg-1 on"><i>PAGE 01</i><b>按键盒</b></div>
+    <div class="pg"><i>PAGE 02</i><b>后视镜</b></div>
+    <div class="pg"><i>PAGE 03</i><b>电台</b></div>
+  </div>
+  <div class="card">
+    <table>
+      <tr><th style="width:34%">操作</th><th style="width:30%">阈值</th><th>结果</th></tr>
+      <tr><td>手指上下划动（或鼠标按住拖动）</td><td class="k">位移 ≥ 60 px</td><td>切到下一页 / 上一页，首末页不越界</td></tr>
+      <tr><td>鼠标滚轮</td><td class="k">单次 ≥ 12 px</td><td>向下一格 / 上一格，520 ms 冷却防连跳</td></tr>
+      <tr><td>方向键 ↑ ↓ / PageUp · PageDown</td><td class="k">单次一格</td><td>键盘同样可翻页</td></tr>
+      <tr><td>点左侧短杠</td><td class="k">直接跳转</td><td>点第几根就是第几页</td></tr>
+    </table>
+  </div>
+
+  <h2><span>02</span>后视页 · 机位局部翻页</h2>
+  <p class="sub">左半边是大后视镜（主镜 · 左，固定）；右半边那一列是机位翻页器，一次露两个机位，划动即换。</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:34%">操作</th><th style="width:30%">阈值</th><th>结果</th></tr>
+      <tr><td>在这一列上下划动</td><td class="k">位移 ≥ 28 px</td><td>整体上移 / 下移一个机位，到第 8 个自动回到第 1 个</td></tr>
+      <tr><td>在这一列滚轮</td><td class="k">单次 ≥ 12 px</td><td>同上，一步一个机位</td></tr>
+      <tr><td>点某个机位卡</td><td class="k">单击</td><td>把它设为「当前机位」，卡边亮琥珀色</td></tr>
+      <tr><td>看标题右侧</td><td class="k">—</td><td>实时显示「当前机位：#N 名称 · 上下划动换机位」</td></tr>
+    </table>
+    <p class="small" style="margin-top:12px">这一列的划动只翻机位，不会带整页翻走；整页翻页要在这列以外的区域划。</p>
+    <p class="small" style="margin-top:8px">点中某个机位后，左侧大镜直接切到该机位并放大：标题变成该机位名称、右侧标改为「放大」、底部提示变成「已放大机位 #N · 名称 · 点画面回到主镜」。点一下大镜即可回到主镜。</p>
+    <div class="cams">
+      <b><i>#1</i>驾驶室 · 近</b><b><i>#2</i>驾驶室 · 远</b><b><i>#3</i>车外 · 环绕</b><b><i>#4</i>自由镜头</b>
+      <b><i>#5</i>顶部俯视</b><b><i>#6</i>挂车视角</b><b><i>#7</i>后视固定</b><b><i>#8</i>开门视角</b>
+    </div>
+  </div>
+
+  <h2><span>03</span>按键页 · 按键盒</h2>
+  <p class="sub">点一下即切换该键状态：亮琥珀底色 = 已开启。共 22 项映射。</p>
+  <div class="gb">
+    <div class="card">
+      <h3>转向 · 灯光</h3>
+      <p>左转向 / 危险报警 / 右转向三选一；近光、远光、雾灯、示廓灯、信标灯、室内灯各自独立开关。远光点亮时右栏「远光」警告灯同步亮起。</p>
+    </div>
+    <div class="card">
+      <h3>底盘 · 挂车</h3>
+      <p>手刹、差速锁、排气制动、挂车制动、支撑腿、挂车连接；下方缓速器 − / + 逐档调节，档位同步到右栏读数。</p>
+    </div>
+    <div class="card">
+      <h3>雨刷</h3>
+      <p>关 / 间歇 / 低速 / 高速四档，前挡风喷水单独一颗（喷 0.6 s）。档位与右栏「缓速器 / 雨刷」联动，停车自动降一档。</p>
+    </div>
+    <div class="card">
+      <h3>车门 · 车窗</h3>
+      <p>驾驶门、副驾门、车窗、天窗：点一下切换开合，标题右侧显示「N 处开启」。</p>
+    </div>
+  </div>
+
+  <h2><span>04</span>底部驾驶条 · 全页常驻</h2>
+  <div class="card">
+    <table>
+      <tr><th style="width:34%">控件</th><th style="width:30%">步进</th><th>说明</th></tr>
+      <tr><td>定速巡航 − / +</td><td class="k">± 5 km/h</td><td>当前 85 km/h，随档位显示</td></tr>
+      <tr><td>跟车距离 · 危险报警 · 限速</td><td class="k">—</td><td>跟车三档、危险报警、限速提示</td></tr>
+      <tr><td>引擎 / 挂车 / 排气制动</td><td class="k">单击切换</td><td>三个状态灯，与按键页对应项一致</td></tr>
+      <tr><td>气喇叭 / 喇叭</td><td class="k">按下发声</td><td>长按持续，松开停止（示意）</td></tr>
+    </table>
+  </div>
+
+  <h2><span>05</span>电台页</h2>
+  <p class="sub">承接第一版电台：左侧 8 个频道列表，右侧当前播放面板。</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:34%">操作</th><th>结果</th></tr>
+      <tr><td>点列表里的频道</td><td>切换选中频道，左侧高亮、右上「正在播放」跟着变</td></tr>
+      <tr><td>点「电台 / 蓝牙 / USB」</td><td>切换音源，选中项高亮</td></tr>
+      <tr><td>点播放键</td><td>播放 / 暂停图标互换，进度条保持当前值</td></tr>
+      <tr><td>点上一首 / 下一首</td><td>在频道列表里前后跳</td></tr>
+    </table>
+  </div>
+
+  <h2><span>06</span>同一套按键 / 后视也在 V1 里</h2>
+  <div class="note">「按键」「后视」这两页同样挂进了 <b>欧卡中控.html</b> 的左坞，位置在「导航」下面，点坞里的按键、后视即可切过去。操作与 V3 完全一致；区别只在于 V1 没有整屏上下翻页，两页是坞里独立的两项。</div>
+
+  <h2><span>07</span>边界</h2>
+  <div class="note">本页所有速度、油量、任务、后视画面都是示意数据，用于对齐视觉与交互；页面是静态单文件，没有接 ETS2 遥测，也不会真的把按键送进游戏。要做到真实中控，需另配遥测桥（如 ETS2 Telemetry Server）与虚拟按键注入。</div>
+
+  <footer>
+    <span>欧卡中控 V3 · 交互说明</span>
+    <span>1280 × 720 · 单文件 · 2026</span>
+  </footer>
+</div>
+</body>
+</html>

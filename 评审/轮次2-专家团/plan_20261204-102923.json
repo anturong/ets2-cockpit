@@ -1,0 +1,40 @@
+{
+  "plan": {
+    "goal": "评审『安卓 app 为主体 + SimHub 网关』的欧卡中控工程方案，找出必须补齐的接口、状态层与安全边界，并给出可直接开工的代码分组与依赖顺序",
+    "material_chars": 2802,
+    "source": null,
+    "planner_raw": "{\"questions\":[\"是否完整定义安卓 app 经 PC 端 SimHub 8889 WebSocket 通信的接口契约，包括三段式链路、握手五步、CU 按 uid 索引下行、游戏未运行时不下发 CU、componentDatas 按下/释放上行、翻页 actionTriggered、以 registerComponents 返回 uid 为准、18 字段遥测契约及 4 个未验证字段、灯光位掩码/雨刷档/retarder_level 与起始档的回读补齐，以及属性层不透时只读 SCS SDK 通道而回注仍走 SimHub 的验证方式。\",\"是否独立评审并确定 app 技术栈，在 WebView+原型 HTML 改造、原生 Kotlin+Compose、Flutter 三种方案之间逐项比较视频组件、WebSocket 保活、离线缓存支持差异，并形成选型依据、风险缓解和验收标准。\",\"是否明确 app 控制状态机能把 24 项原型 JS 交互迁移为本地 UI 状态，并通过乐观 UI、回读校正、玩家自定义键位可配置化来处理转向灯/雨刷与游戏状态漂移，同时落实行驶中禁用熄火/手刹、危险动作二次确认和最小命中区 96x64 的安全边界。\",\"是否独立明确导航实时定位的残留方案，包括从 SCS SDK 获取 coordinateX/Y/Z 与 rotation、在 base.scs/ts-map 或复用 Truck Sim Navigator 之间做出取舍，并定义定位数据进入安卓 app 显示的接口与责任边界。\",\"是否独立明确后视真实视频方案 A 的可实施配置，包括 ETS2 窗口化 1920x1080 位于虚拟副屏、F2 虚拟镜顶部横条、NVENC 1080p30 4-6Mbps、MediaMTX 的 WebRTC 8891 与 RTSP 8554、app 内裁切，以及采集编码/TCP/RTSP/WebRTC 实测帧率和可用性、8888 被 Resilio Sync 占用、最小 yml 覆盖会导致 rtspTransports 为空并使 ANNOUNCE 400、MJPEG 720p30 已排除等约束。\",\"是否基于现有 src/telemetry_schema.py、src/keymap.py、src/web/layout_spec.json、src/dash_builder.py、build/build_dash.py、tests/、tools/rearview_calibrator.html、tools/rearview_stream.ps1 和 docs/03-后视-A方案.md，给出可直接开工的代码分组、依赖顺序、djson 降级为验证骨架的落点以及测试资产归属。\"]}",
+    "parse_method": "json",
+    "gate1_issues": [
+      "第 1 条过长（>200 字）",
+      "第 5 条过长（>200 字）",
+      "第 6 条过长（>200 字）"
+    ],
+    "gate1_warnings": [
+      "第 1 条含并列连词，留意是否塞了两个结论",
+      "第 5 条含并列连词，留意是否塞了两个结论",
+      "第 6 条含并列连词，留意是否塞了两个结论"
+    ],
+    "gate2": {
+      "verdict": "doubt",
+      "doubts": [
+        "拆出的小问未覆盖材料 3.3 的“导航实时定位”残留结论：SCS SDK 坐标、base.scs/ts-map 或复用 Truck Sim Navigator 方案没有独立可评审检查点。",
+        "后视真实视频仅在第 6 问被笼统纳入“模块开工前置”，未覆盖第 4 节方案 A 与实测要点（虚拟副屏/F2 虚拟镜/NVENC/MediaMTX/WebRTC/RTSP/app 裁切、8891/8554 端口、8888 占用及最小 yml 坑）。",
+        "第 6 问把技术栈决策、网关、状态层、djson 骨架、后视模块和测试资产合并评审，边界偏复合；材料 6.1 中技术栈对视频组件、WebSocket 保活、离线缓存的差异也未形成独立检查点。"
+      ],
+      "raw": "{\"verdict\":\"doubt\",\"doubts\":[\"拆出的小问未覆盖材料 3.3 的“导航实时定位”残留结论：SCS SDK 坐标、base.scs/ts-map 或复用 Truck Sim Navigator 方案没有独立可评审检查点。\",\"后视真实视频仅在第 6 问被笼统纳入“模块开工前置”，未覆盖第 4 节方案 A 与实测要点（虚拟副屏/F2 虚拟镜/NVENC/MediaMTX/WebRTC/RTSP/app 裁切、8891/8554 端口、8888 占用及最小 yml 坑）。\",\"第 6 问把技术栈决策、网关、状态层、djson 骨架、后视模块和测试资产合并评审，边界偏复合；材料 6.1 中技术栈对视频组件、WebSocket 保活、离线缓存的差异也未形成独立检查点。\"]}",
+      "sec": 31.7,
+      "credit": 0,
+      "finish": "stop"
+    },
+    "replan": 2
+  },
+  "questions": [
+    "是否完整定义安卓 app 经 PC 端 SimHub 8889 WebSocket 通信的接口契约，包括三段式链路、握手五步、CU 按 uid 索引下行、游戏未运行时不下发 CU、componentDatas 按下/释放上行、翻页 actionTriggered、以 registerComponents 返回 uid 为准、18 字段遥测契约及 4 个未验证字段、灯光位掩码/雨刷档/retarder_level 与起始档的回读补齐，以及属性层不透时只读 SCS SDK 通道而回注仍走 SimHub 的验证方式。",
+    "是否独立评审并确定 app 技术栈，在 WebView+原型 HTML 改造、原生 Kotlin+Compose、Flutter 三种方案之间逐项比较视频组件、WebSocket 保活、离线缓存支持差异，并形成选型依据、风险缓解和验收标准。",
+    "是否明确 app 控制状态机能把 24 项原型 JS 交互迁移为本地 UI 状态，并通过乐观 UI、回读校正、玩家自定义键位可配置化来处理转向灯/雨刷与游戏状态漂移，同时落实行驶中禁用熄火/手刹、危险动作二次确认和最小命中区 96x64 的安全边界。",
+    "是否独立明确导航实时定位的残留方案，包括从 SCS SDK 获取 coordinateX/Y/Z 与 rotation、在 base.scs/ts-map 或复用 Truck Sim Navigator 之间做出取舍，并定义定位数据进入安卓 app 显示的接口与责任边界。",
+    "是否独立明确后视真实视频方案 A 的可实施配置，包括 ETS2 窗口化 1920x1080 位于虚拟副屏、F2 虚拟镜顶部横条、NVENC 1080p30 4-6Mbps、MediaMTX 的 WebRTC 8891 与 RTSP 8554、app 内裁切，以及采集编码/TCP/RTSP/WebRTC 实测帧率和可用性、8888 被 Resilio Sync 占用、最小 yml 覆盖会导致 rtspTransports 为空并使 ANNOUNCE 400、MJPEG 720p30 已排除等约束。",
+    "是否基于现有 src/telemetry_schema.py、src/keymap.py、src/web/layout_spec.json、src/dash_builder.py、build/build_dash.py、tests/、tools/rearview_calibrator.html、tools/rearview_stream.ps1 和 docs/03-后视-A方案.md，给出可直接开工的代码分组、依赖顺序、djson 降级为验证骨架的落点以及测试资产归属。"
+  ]
+}

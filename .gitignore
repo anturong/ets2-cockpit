@@ -1,0 +1,44 @@
+# ===== 敏感：签名密钥，绝不能上传 =====
+app/keystore/*.jks
+app/keystore/*.keystore
+app/keystore/*.p12
+app/keystore/*.pfx
+app/keystore/签名说明.md
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# ===== 大数据 / 第三方二进制，不入库 =====
+实测/
+tools/scs-extractor/
+tools/mediamtx/
+tools/scs-plugin/
+tools/interception/
+
+# ===== Python 缓存 =====
+__pycache__/
+*.pyc
+*.pyo
+
+# ===== 日志 / 临时文件 =====
+*.log
+*.lock
+*.bmp
+*.zip
+tools/*.bmp
+
+# ===== 构建产物 =====
+build/
+dist/
+*.egg-info/
+.gradle/
+local.properties
+
+# ===== 编辑器 / 系统 =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,132 @@
+{
+  "source": "src/keymap.py",
+  "count": 14,
+  "actions": [
+    {
+      "name": "air_horn",
+      "label": "气喇叭",
+      "vk": 18,
+      "kind": "momentary",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "door_lock",
+      "label": "车门锁",
+      "vk": 114,
+      "kind": "toggle",
+      "group": null,
+      "lockedWhileMoving": true,
+      "needsConfirm": true
+    },
+    {
+      "name": "handbrake",
+      "label": "手刹",
+      "vk": 32,
+      "kind": "toggle",
+      "group": null,
+      "lockedWhileMoving": true,
+      "needsConfirm": true
+    },
+    {
+      "name": "hazard",
+      "label": "双闪警示灯",
+      "vk": 70,
+      "kind": "toggle",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "headlight",
+      "label": "大灯",
+      "vk": 76,
+      "kind": "toggle",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "high_beam",
+      "label": "远光",
+      "vk": 75,
+      "kind": "toggle",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "horn",
+      "label": "喇叭",
+      "vk": 72,
+      "kind": "momentary",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "ignition",
+      "label": "点火/熄火",
+      "vk": 113,
+      "kind": "toggle",
+      "group": null,
+      "lockedWhileMoving": true,
+      "needsConfirm": true
+    },
+    {
+      "name": "left_signal",
+      "label": "左转向灯",
+      "vk": 90,
+      "kind": "toggle",
+      "group": "turn",
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "retarder_down",
+      "label": "缓速器降档",
+      "vk": 50,
+      "kind": "step",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "retarder_up",
+      "label": "缓速器升档",
+      "vk": 49,
+      "kind": "step",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "right_signal",
+      "label": "右转向灯",
+      "vk": 88,
+      "kind": "toggle",
+      "group": "turn",
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "wiper_down",
+      "label": "雨刷降档/关闭",
+      "vk": 83,
+      "kind": "step",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    },
+    {
+      "name": "wiper_up",
+      "label": "雨刷升档/点刷",
+      "vk": 87,
+      "kind": "step",
+      "group": null,
+      "lockedWhileMoving": false,
+      "needsConfirm": false
+    }
+  ]
+}
