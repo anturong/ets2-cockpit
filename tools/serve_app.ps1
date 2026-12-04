@@ -26,9 +26,11 @@ if (-not $ip) {
 if (-not $ip) { $ip = "127.0.0.1" }
 
 Write-Host ""
-Write-Host "  probe   http://${ip}:${Port}/web/probe.html"
-Write-Host "  (SimHub WS defaults to ws://${ip}:8889/ws)"
-Write-Host "  Stop    Ctrl+C"
+Write-Host "  probe     http://${ip}:${Port}/web/probe.html"
+Write-Host "  telemetry http://${ip}:8890/telemetry"
+Write-Host "  keys      http://${ip}:8894/status"
+Write-Host "  health    http://${ip}:8890/health"
+Write-Host "  Stop      Ctrl+C"
 Write-Host ""
 
 python -m http.server $Port --bind 0.0.0.0 --directory $root

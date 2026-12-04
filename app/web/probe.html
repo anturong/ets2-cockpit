@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>链路探针 · 欧卡中控</title>
+<title>链路探针 · 欧卡中控（去 SimHub 版）</title>
 <style>
 :root{--bg:#0b0f14;--panel:#121922;--line:#22303d;--ink:#e6edf3;--dim:#8b9aa8;--ok:#5fd39a;--bad:#e4705c;--warn:#f2a854}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -28,105 +28,127 @@ pre{white-space:pre-wrap;word-break:break-all;color:var(--dim);font:12px ui-mono
 </style>
 </head>
 <body>
-<h1>链路探针</h1>
-<div class="sub">验证平板 ↔ SimHub 的 WebSocket 是否通、CU 帧是否到、按钮能否注入。不渲染中控界面。</div>
+<h1>链路探针（去 SimHub）</h1>
+<div class="sub">验证平板 ↔ PC 端 8890 遥测 / 8894 按键 / 健康汇总。不渲染中控界面，用于双跑期逐字段比对。</div>
 
 <div class="card">
-  <label>SimHub WebSocket 地址</label>
-  <input id="url" value="" placeholder="ws://192.168.x.x:8889/ws">
+  <label>PC 端主机地址</label>
+  <input id="host" value="" placeholder="192.168.x.x">
   <div class="row">
-    <button id="connect" class="primary">连接</button>
-    <button id="close">断开</button>
+    <button id="refresh" class="primary">刷新遥测</button>
+    <button id="health">健康检查</button>
   </div>
 </div>
 
 <div class="card">
   <div class="state"><span id="dot" class="dot"></span><span id="status">未连接</span></div>
-  <div class="state" style="margin-bottom:0"><span style="color:var(--dim);font-size:12px" id="meta">握手：— ｜ CU 帧：0 ｜ 控件：0</span></div>
+  <div class="state" style="margin-bottom:0"><span style="color:var(--dim);font-size:12px" id="meta">遥测：— ｜ 刷新：—</span></div>
 </div>
 
 <div class="card">
-  <label>发送测试（uid 用服务端 registerComponents 返回值）</label>
-  <input id="uid" value="1">
+  <label>按键注入测试（8894 /key?k=）</label>
+  <input id="key" value="light" placeholder="light/hazard/left/right/wiper...">
   <div class="row">
-    <button id="press">pressed</button>
-    <button id="release">released</button>
+    <button id="tap">按一下</button>
+    <button id="keystat">后端状态</button>
   </div>
 </div>
 
 <div class="card">
-  <label>最新 CU 帧（uid → 属性）</label>
+  <label>18 业务字段（8890 /telemetry）</label>
   <div id="fields" class="empty">等待数据</div>
 </div>
 
-<script type="module">
-import { createLink } from "../core/protocol.js";
+<div class="card">
+  <label>服务健康检查（/health）</label>
+  <div id="healthOut" class="empty">未检查</div>
+</div>
 
+<script>
 const $ = (id) => document.getElementById(id);
-const dot = $("dot"), statusEl = $("status"), meta = $("meta"), fields = $("fields");
+const dot = $("dot"), statusEl = $("status"), meta = $("meta"), fields = $("fields"), healthOut = $("healthOut");
+let pollTimer = null, tick = 0;
 
-let ws = null, link = null, cuCount = 0, lastFields = null;
+const host = () => ($("host").value.trim() || location.hostname);
 
 function setState(kind, text) {
   dot.className = "dot " + kind;
   statusEl.textContent = text;
 }
 
-function renderMeta() {
-  const uids = link ? link.uids.length : 0;
-  meta.textContent = `握手：${link ? link.status : "—"} ｜ CU 帧：${cuCount} ｜ 控件：${uids}`;
-}
-
-function renderFields(data) {
-  lastFields = data;
-  const keys = Object.keys(data);
-  if (!keys.length) { fields.className = "empty"; fields.textContent = "CU 帧为空"; return; }
-  const rows = keys.slice(0, 40).map((k) => {
-    const v = data[k];
-    const text = typeof v === "object" ? JSON.stringify(v) : String(v);
-    return `<tr><td>${k}</td><td>${text}</td></tr>`;
+function renderFields(t) {
+  const keys = [
+    "speed_kmh","rpm","gear","fuel_pct","fuel_l","damage_pct","odometer_km",
+    "trip_distance_km","nav_remaining_km","nav_eta_min","speed_limit",
+    "destination_city","current_city","truck_name","lights_on","handbrake",
+    "retarder_level","throttle_pct"
+  ];
+  const rows = keys.map((k) => {
+    const v = t[k];
+    const c = (v === undefined || v === "") ? "var(--dim)" : "var(--ink)";
+    return `<tr><td>${k}</td><td style="color:${c}">${v === undefined ? "—" : String(v)}</td></tr>`;
   }).join("");
   fields.className = "";
-  fields.innerHTML = `<table><thead><tr><th>uid</th><th>属性</th></tr></thead><tbody>${rows}</tbody></table>`;
+  fields.innerHTML = `<table><thead><tr><th>字段</th><th>值</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-function connect() {
-  const url = $("url").value.trim();
-  if (!url) { setState("bad", "地址为空"); return; }
-  try { ws = new WebSocket(url); } catch (e) { setState("bad", "地址无效"); return; }
-  ws.binaryType = "arraybuffer";
-  setState("wait", "连接中…");
-
-  link = createLink({
-    transport: { send: (s) => { if (ws && ws.readyState === 1) ws.send(s); } },
-    onTelemetry: (data) => { cuCount++; renderFields(data); renderMeta(); },
-    onStatus: (s) => {
-      renderMeta();
-      if (s === "ready") setState("ok", "已连接 · 握手完成");
-      else if (s === "handshaking") setState("wait", "已连接 · 握手中");
-    },
-  });
-
-  ws.onopen = () => { setState("wait", "已连接 · 握手中"); link.open(); };
-  ws.onmessage = (ev) => link.feed(ev.data);
-  ws.onerror = () => setState("bad", "连接错误");
-  ws.onclose = () => { setState("bad", "已断开"); renderMeta(); };
+async function refresh() {
+  try {
+    const r = await fetch(`http://${host()}:8890/telemetry`, { cache: "no-store" });
+    const t = await r.json();
+    tick++;
+    renderFields(t);
+    meta.textContent = `遥测：${t.online ? "在线" : "离线"} ｜ 刷新：${tick} ｜ REVID：${t.revision || "—"} ｜ 停滞：${t.stale ? "是" : "否"}`;
+    setState(t.online ? "ok" : (t.stale ? "bad" : "wait"), t.online ? "SDK 遥测在线" : (t.error || "遥测离线"));
+  } catch (e) {
+    setState("bad", "遥测服务未响应");
+    meta.textContent = "遥测：连接失败";
+  }
 }
 
-function close() {
-  if (ws) { try { ws.close(); } catch (e) {} }
-  ws = null;
-  setState("bad", "已断开");
+async function checkHealth() {
+  healthOut.className = "";
+  healthOut.textContent = "检查中…";
+  try {
+    const r = await fetch(`http://${host()}:8890/health`, { cache: "no-store" });
+    const h = await r.json();
+    const rows = Object.entries(h.checks || {}).map(([k, v]) =>
+      `<tr><td>${v.label || k}</td><td>${v.port}</td><td style="color:${v.ok ? "var(--ok)" : "var(--bad)"}">${v.ok ? "OK" : "FAIL"}</td></tr>`
+    ).join("");
+    healthOut.innerHTML = `<table><thead><tr><th>服务</th><th>端口</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (e) {
+    healthOut.className = "empty";
+    healthOut.textContent = "健康检查失败：" + e.message;
+  }
 }
 
-$("connect").onclick = connect;
-$("close").onclick = close;
-$("press").onclick = () => { if (link) link.press($("uid").value.trim() || "1"); };
-$("release").onclick = () => { if (link) link.release($("uid").value.trim() || "1"); };
+async function tap() {
+  const k = $("key").value.trim();
+  if (!k) return;
+  try {
+    const r = await fetch(`http://${host()}:8894/key?k=${encodeURIComponent(k)}`, { cache: "no-store" });
+    const j = await r.json();
+    setState(j.ok ? "ok" : "bad", `按键 ${k}：${j.msg || j.ok}`);
+  } catch (e) {
+    setState("bad", "按键服务未响应");
+  }
+}
 
-// 默认填当前页面的主机，端口固定 8889
-$("url").value = "ws://" + location.hostname + ":8889/ws";
-renderMeta();
+async function keyStat() {
+  try {
+    const r = await fetch(`http://${host()}:8894/status`, { cache: "no-store" });
+    const j = await r.json();
+    setState("ok", `按键后端：${j.backend} ｜ ${(j.keys || []).length} 键`);
+  } catch (e) { setState("bad", "按键服务未响应"); }
+}
+
+$("refresh").onclick = refresh;
+$("health").onclick = checkHealth;
+$("tap").onclick = tap;
+$("keystat").onclick = keyStat;
+$("host").value = location.hostname;
+refresh();
+pollTimer = setInterval(refresh, 2000);
 </script>
 </body>
 </html>

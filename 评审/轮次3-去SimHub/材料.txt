@@ -1,0 +1,79 @@
+# ETS2 中控去除 SimHub 依赖 · 评审材料
+
+## 背景与目标
+项目：欧卡中控 ETS2Hub，把桌面 HTML 原型（6 视图）做成安卓平板中控。项目根目录 D:\RAID_NAS备份\x\欧卡中控，APK 编译源码在 D:\ETS2HubBuild。
+目标：评估并决策"完全去除 SimHub"的可行性与风险。当前已剥离三条链路，只剩遥测依赖 SimHub；本次评审要判断：去掉 SimHub 是否可行、风险多大、迁移路径如何、何时可以下线 8889。
+
+## 一、当前依赖关系（已核实）
+已完全脱离 SimHub 的链路：
+1. 地图定位：map.js 轮询 8890（tools/telemetry_server.py 读 Local\SCSTelemetry 共享内存取坐标），真机验证 marker left=51.57% top=48.70%，坐标来自 SCS SDK，不经 SimHub。
+2. 后视视频：tools/rearview_ctl.py 用 PrintWindow 抓游戏窗口 -> ffmpeg h264_nvenc -> MediaMTX RTSP 8554 / WebRTC 8891，支持 left/right/custom 三机位，完全脱离 SimHub。
+3. 按键注入：tools/key_server.py 提供 HTTP 8894 /key?k=，优先 Interception 驱动级注入（已装驱动，待重启验证 [ ] ; ' 符号键），回退 SendInput，不经过 SimHub。
+
+仍依赖 SimHub 的部分：
+1. 遥测下行：bridge.js 通过 WebSocket ws://host:8889/ws 接收 CU 帧，字段契约在 src/telemetry_schema.py，18 字段：speed_kmh, rpm, gear, fuel_pct, fuel_l, damage_pct, odometer_km, trip_distance_km, nav_remaining_km, nav_eta_min, speed_limit, destination_city, current_city, truck_name, lights_on, handbrake, retarder_level, throttle_pct。其中 4 个 verified=False（fuel_pct / trip_distance_km / current_city / lights_on），单位量纲多个待实测。
+2. dash 构建链：src/dash_builder.py + build/build_dash.py + src/telemetry_schema.py 生成 SimHub .djson 部署到 DashTemplates/ETS2Hub/。但集成工程师核实：APK 成品页并未加载 protocol.js，翻页已是 dashboard.html 本地 JS（dashboard.html:1028），此构建链对 APK 是零运行时依赖。
+3. app/core/protocol.js、state.js、actions.json、tests/test_core.mjs：SimHub 协议层与三态机，成品 APK 未加载，仅测试在用。
+4. app/web/probe.html：8889 链路探针，依赖 SimHub。
+
+## 二、四视角分析结论（调度方派生的四个只读分析，模型为内置混元子代理）
+
+### 视角 A 架构师：SDK 字段替代可行性
+结论：大体可替代（9 字段需换算/实测，1 字段需替代方案），无不可逾越缺口。依据官方 scs-telemetry-common.hpp（RenCloud v1.12.1，PLUGIN_REVID 12）：
+- speed_kmh: speed@948 m/s，需 *3.6
+- rpm: engineRpm@952 直接可读
+- gear: truck_i.gear@504 直接可读（倒挡为负）
+- fuel_pct: fuel@1000 / fuelCapacity@704 *100，需换算
+- fuel_l: fuel@1000 直接可读（L）
+- damage_pct: wearEngine@1036…wearWheels@1052，0-1，无聚合值，取 max 待实测
+- odometer_km: truckOdometer@1056 直接可读（km）
+- trip_distance_km: plannedDistanceKm@104 / routeDistance@1060 m，"已行驶"需派生，语义待定
+- nav_remaining_km: routeDistance@1060 m，需 /1000（或受 scale@700 影响）
+- nav_eta_min: routeTime@1064 s，需 /60
+- speed_limit: speedLimit@1068 m/s，需 *3.6
+- destination_city: cityDst@2748 char[64] 直接可读
+- current_city: SDK 无此字段，citySrc@3004 是任务起点，需坐标+城市库反查兜底（❌需替代方案）
+- truck_name: truckName@2492，品牌另在@2364
+- lights_on: lightsBeamLow@1583 / lightsParking@1582 / lightsDashboard@1032(0-1)，非布尔非位掩码，需定口径
+- handbrake: parkBrake@1566 bool 直接可读
+- retarder_level: retarderBrake@112，上限 retarderStepCount@80，0 基待实测
+- throttle_pct: userThrottle@960 0-1，需 *100（有效值 gameThrottle@976）
+高风险：tools/telemetry_reader.py:42-43 的 cityDst/citySrc 偏移错位（2620 实为 cargo，2748 才是 cityDst）；damage/trip/lights/current_city 口径需游戏内实测；DLL 升级若 REVID≠12 结构可能变，启动校验偏移 40 的 revision、52/56 的 telemetry 版本，不符则拒读降级。
+
+### 视角 B 集成工程师：改造范围与工作量
+核实事实：APK 里遥测为 bridge.js:11 WS 8889 -> CU 帧 d.T Sid 映射 DOM；按钮走 8894 /key；6 视图切换已是 App 端 JS（dashboard.html:1029-1040），protocol.js:58-59 的 actionTriggered 在成品 APK 未加载。
+改造清单（估算为数天工程，非小时级）：
+- tools/telemetry_reader.py:74-97 补 18 字段偏移与单位，天级（偏移+量纲实测），可复用 MMF/ctypes/read_at
+- tools/telemetry_server.py:22-53 输出全字段+fallback+online，小时级，可复用 Handler/CORS
+- bridge.js:11-18,98-153 删 WS 握手/CU 解析，改 fetch(8890) 轮询->字段映射 DOM，小时~天级，可复用 TEXT_BIND/退避/按键绑定
+- dashboard.html 为油量/损伤/转速/灯态加 data-field 锚点，小时级
+- map.js:11-12 与 bridge 共用一次轮询结果，避免双份 500ms 请求，小时级
+- app/core/protocol.js、state.js、actions.json、tests/test_core.mjs 协议层改 HTTP，天级
+- README.md、docs 改架构描述，小时级
+构建链去向：src/dash_builder.py、build/build_dash.py、src/telemetry_schema.py 对 APK 已是零运行时依赖，建议冻结为兼容分支；否则 tests/test_dash_builder.py（11 项）、tests/test_keymap.py 的 build_simulated_key/simhub_expression 用例会失效。
+隐藏依赖：8889 仍在 bridge.js:11、protocol.js:12-18,58-59、app/web/probe.html:36,128、tools/serve_app.ps1:22；DashTemplates/ETS2Hub 部署路径在握手串与 README.md:51；按键仍要求游戏前台（key_server.py:16、docs/02-按键映射说明.md:37）。
+
+### 视角 C QA：验证与回归风险
+失效面：app/web/probe.html:32,100（8889 WS/CU/握手/注入）；tests/test_core.mjs:37-107 握手/CU/link 约 8 项随 protocol.js 废弃；tests/test_dash_builder.py:58-121、tests/test_keymap.py 降为回退产物验证。必重测：地图 marker（left=51.57%/top=48.70%）、后视三机位、方向键截图差 25.5%、L/P/Space/E、Interception 重启后 [ ] ; '、APK 同签名覆盖安装。翻页为本地 DOM（dashboard.html:1028）仅需冒烟。
+逐字段验证：fuel_pct/fuel_l 加满跑到低油，Fuel/FuelMax≈100/低值，Fuel 为 L；trip_distance_km 跑 5km 约等于 Odometer 增量而非任务总里程；current_city 城际任务 MMF 仅 citySrc/Dst，改标"起点"或按坐标推算；lights_on 近光/远光/关 1s 内 0/1；nav_km/eta_min 接单对照 Route Advisor，原始米/秒 /1000、/60，误差≤1km/2min；damage/throttle 撞车/满油门 0-1 需 *100，满油门=100；speed_limit/gear/speed 对照路牌仪表；handbrake/retarder 拉手刹、逐档±，0/1、0-8 边界正确。
+体感风险：轮询 500ms 低于 CU 帧，数值变步进；800ms 回读超时（state.js:13）易误判 failed；游戏重启后 MMF 句柄失效需重开（telemetry_server.py:22）；启动顺序=游戏->8890->8894->WebView，缺一即显 0。
+回滚方案：保留 SimHub 安装包、output/ETS2Hub/*.djson、src/、app/core/protocol.js、探针 v0.1.1、成品 v0.2.5、keystore；恢复 bridge.js 的 8889 WS、重部署 dash、重启 SimHub 即可，8890/8894 可并存。
+上线门槛：4 个 unverified 字段有结论；20+24 项测试通过或标注废弃；新探针实测；marker/按键/后视冒烟；30min 长稳无陈旧值；回滚演练一次。
+
+### 视角 D 运维：稳定性与部署
+拓扑（前）：ETS2+scs-telemetry.dll -> Local\SCSTelemetry -> telemetry_server.py:8890（VBS 自启）；SimHub 8889 WS+dash+按键回注 -> 平板 bridge.js；rearview_ctl.py:8893 -> PrintWindow -> ffmpeg -> MediaMTX RTSP8554/WebRTC8891；key_server.py:8894 走 Interception->SendInput。
+拓扑（后）：删 SimHub 8889/dash 构建部署链，遥测/按键统一 8890/8894，后视与 MediaMTX 不变；平板改 HTTP 轮询+调用。
+净收益：少装 SimHub 与插件/dash 部署；少一个 WPF 常驻进程、8889 端口及渲染开销；少插件加载、dash 重载、Sid 重编号等失败点；规避 8889 争用。
+新增风险：P0 遥测 telemetry_server.py:22-34 仅在首次 open_mmf，游戏 crash/重启后缓存句柄返回陈旧数据；telemetry_reader.py:26-43 硬编码偏移，18 字段扩展遇插件未加载/偏移失效会整包异常，无 REVID 校验。P0 端口 tools/mediamtx/mediamtx.yml:434 的 SRT 8890/UDP、:451 的 MoQ 8893/UDP 与两个 HTTP 服务同号，协议不同但排障混淆，建议关闭。P1 时序/守护：服务可先于游戏启动（懒加载）但 UI 全 fallback；锁屏时抓屏/按键失效；telemetry_guard.log 显示反复拉起，guard 与 VBS 双启会抢端口。
+加固建议：保留 VBS 直启、弃用坐标 guard；字段级 try/except+fallback，sdkActive=false/time 停滞即 online:false；开启 telemetry_server.py:55 静默日志；新增 /health 汇总探测 8890/8893/8894/8554/8891。
+迁移步骤：双跑期不卸 SimHub，逐字段比对 CU 与 MMF；灰度先按键、后遥测；回退点保留 SimHub 安装包、output/ETS2Hub/、APK v0.2.4/2.5；确认无 8889 依赖后关自启再卸载。
+
+## 三、调度方收口判断（供评审参考，不视为定论）
+风险排序：① 偏移/量纲错误（当前连城市偏移都是错的）② 游戏重启后数据冻结 ③ 4 个未核实字段没基线 ④ 探针与测试链塌陷 ⑤ 500ms 步进和启动顺序的体感下降。都不是架构级障碍，是实测和工程问题。
+建议路径（双跑期不一步到位）：1 双跑期 8890 扩展 18 字段逐字段比对 CU 帧与 MMF；2 修城市偏移+加 REVID 校验+按 sdkActive/time 判活重建句柄；3 bridge.js 切数据源、map.js 共用轮询、探针改 HTTP；4 逐字段游戏内造数实测；5 冒烟+30min 长稳+回滚演练，再关 SimHub 自启卸载。
+
+## 四、本次评审要回答的核心问题
+1. 去除 SimHub 在技术上是否可行？有无被四个视角共同忽略的致命缺口？
+2. 上述字段偏移与单位换算方案是否有错误或遗漏？current_city 的替代方案是否可接受？
+3. 迁移路径（双跑期->灰度->下线）是否安全？上线门槛是否足够？
+4. 四视角的风险排序和收口判断是否成立？有无被低估或高估的风险？

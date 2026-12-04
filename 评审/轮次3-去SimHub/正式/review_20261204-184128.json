@@ -1,0 +1,949 @@
+{
+  "model": "default",
+  "plan": {
+    "goal": "评估 ETS2 中控完全去除 SimHub 依赖的可行性、风险与迁移路径，判断当前四视角分析与收口判断是否成立",
+    "material_chars": 6433,
+    "source": "planner",
+    "planner_raw": "{\"questions\":[\"四视角材料是否足以支持完全去除 SimHub 的技术方案具备实施可行性？\",\"18 个遥测字段的偏移、单位换算、口径定义及 REVID 校验方案是否存在影响迁移实施的错误或遗漏？\",\"current_city 替代方案整体是否可接受，包括 SDK 无直接字段时坐标+城市库反查兜底，以及城际任务 MMF 仅有 citySrc/Dst 时改标为起点或按坐标推算？\",\"双跑期、灰度、下线 8889 的迁移路径是否安全可控？\",\"材料列出的上线门槛是否足以支持关闭 SimHub 自启并下线 8889？\",\"四视角的风险排序与收口判断作为下线决策依据是否成立？\"]}",
+    "parse_method": "json",
+    "gate1_issues": [],
+    "gate1_warnings": [
+      "第 3 条含并列连词，留意是否塞了两个结论"
+    ],
+    "gate2": {
+      "verdict": "pass",
+      "doubts": [],
+      "raw": "{\"verdict\":\"pass\",\"doubts\":[]}",
+      "sec": 16.6,
+      "credit": 0,
+      "finish": "stop"
+    },
+    "replan": 2
+  },
+  "questions": [
+    "四视角材料是否足以支持完全去除 SimHub 的技术方案具备实施可行性？",
+    "18 个遥测字段的偏移、单位换算、口径定义及 REVID 校验方案是否存在影响迁移实施的错误或遗漏？",
+    "current_city 替代方案整体是否可接受，包括 SDK 无直接字段时坐标+城市库反查兜底，以及城际任务 MMF 仅有 citySrc/Dst 时改标为起点或按坐标推算？",
+    "双跑期、灰度、下线 8889 的迁移路径是否安全可控？",
+    "材料列出的上线门槛是否足以支持关闭 SimHub 自启并下线 8889？",
+    "四视角的风险排序与收口判断作为下线决策依据是否成立？"
+  ],
+  "material_chars": 6433,
+  "fuse": false,
+  "cross_review": true,
+  "cross_rounds": 3,
+  "results": {
+    "q1": {
+      "question": "四视角材料是否足以支持完全去除 SimHub 的技术方案具备实施可行性？",
+      "roles": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 24.2,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "**结论：材料足以支持“技术方向可行”的判断（18 字段均有 SDK 来源、无字段级死路、回滚路径明确），但不足以直接支撑“具备实施可行性/可开工”——存在多处未决口径、内部数据不一致和缺失的工程契约。**\n\n**支撑“可行”判断的部分（可认可）**\n\n1. 字段覆盖闭环：18 字段逐一映射到 scs-telemetry-common.hpp 偏移，仅 current_city 需替代方案，且已给出两条兜底路径（一.仍依赖1、二.A）。材料层面无字段级致命缺口。\n2. 依赖盘点基本完整：APK 运行时对 SimHub 的真实依赖收窄到 bridge.js 单点，protocol.js/dash 构建链已核实为零运行时依赖（一.仍依赖2、3、二.B）。\n3. 回滚与双跑路径成立：8890/8894 与 8889 可并存，回滚物清单明确（二.C、二.D）。\n\n**不足以支撑实施的缺口**\n\n4. **未决口径未收口**：trip_distance_km 语义“待定”、lights_on 口径“待定”、damage 聚合规则“待实测”、current_city 两条替代方案未择一（二.A）。这些是字段契约的核心，未定则 schema 无法冻结，桥接改造无法开工。\n5. **protocol.js 协议层去向未决**：视角 B 给出“改 HTTP（天级）”与视角 C 的“随 protocol.js 废弃”两个互斥选项，材料未裁决，直接影响工作量与测试基线（二.B、二.C）。\n6. **材料内部数据不一致，需澄清后才能作为实施依据**：\n   - 按键链路：一.3 称已完全脱离 SimHub，但二.D 拓扑（前）仍写“SimHub 8889 WS+dash+按键回注”——若“前”指当前态则为矛盾，若指历史态需注明（一.3 vs 二.D）。\n   - 后视端口：一.2 写 WebRTC 8891，二.D 出现 rearview_ctl.py:8893 及 MediaMTX MoQ 8893 冲突，两处端口语义未对齐（一.2 vs 二.D）。\n7. **online/fallback 判活契约未定义**：多处提到 online、fallback、sdkActive=false 即陈旧（二.B、二.D、三），但未给出统一判活规则（时间停滞阈值、UI 降级表现）与 18 字段级 fallback 契约，属缺信息。\n8. **双跑比对缺验收标准**：仅 nav_km/eta_min 等少数字段给了误差容差，逐字段比对的通过标准（尤其 4 个 verified=False 字段）未全部定义（二.C、三）。\n9. **启动守护冲突未闭环**：guard 与 VBS 双启抢端口，材料仅“建议弃用坐标 guard”，无决策与验证项（二.D）。\n10. **500ms 轮询体感风险仅识别未定对策**：QA 指出步进与误判风险，但调度方路径中无对应缓解措施（如自适应轮询/长连接）条目，风险⑤被识别但未进入迁移步骤（二.C vs 三）。\n11. **材料不足：非功能指标**——8890 扩展 18 字段后 bridge.js 与 map.js 共用轮询的性能预算、平板端断连/重连的错误处理契约、安卓 WebView 侧 fetch 轮询的耗电/发热评估，均未载明。\n\n**总评**：四视角材料回答“能不能去”是充分的（问题1核心答案：可行，无致命缺口）；回答“能不能现在动手”不充分。建议先闭环第 4—6 项（口径与不一致），再冻结 schema 进入双跑期。",
+          "content_empty": false,
+          "tokens": 4822,
+          "credit": 1.65,
+          "credit_raw": null,
+          "suspicious": []
+        },
+        "新人可用性": {
+          "ok": true,
+          "sec": 32.1,
+          "model": "hy4-flash-free",
+          "finish": "stop",
+          "text": "1.（背景与目标；四）结论：材料足以让首次接手者理解“评估去除 SimHub”的目标和问题边界，但不足以单独证明可直接实施到下线。理由：材料不足：逐项实测数据、验收记录、回滚演练记录。\n\n2.（二）结论：四视角角色定义基本可读，但责任边界不够清楚。理由：A/B/C/D分别像字段、改造、QA、运维分析；材料不足：责任矩阵或责任人表。\n\n3.（一；二·视角A；二·视角C）结论：“已核实”和“待验证”混在一起，容易被误解为去除条件已成熟。理由：一边写三条链路已脱离，一边又有待重启验证、verified=False、需实测；材料不足：按“已证实/待证实/可豁免”分类的状态清单。\n\n4.（二·视角B；一）结论：“零运行时依赖”容易被误解为构建链可以直接删除。理由：材料同时说dash构建链对APK零运行时依赖、建议冻结兼容分支、测试会失效；材料不足：冻结范围、保留期限、测试替代口径。\n\n5.（二·视角B；二·视角D；三）结论：迁移路径好懂，但“安全”的判定依据不足。理由：双跑、灰度、回退步骤已写出；材料不足：双跑比对结果、灰度准入/退出条件、关停8889确认记录。\n\n6.（二·视角C；四）结论：上线门槛写得具体，但接手者不易知道未达标时是否允许带条件上线。理由：门槛列了测试、冒烟、长稳和回滚演练；材料不足：阻断项、可豁免项、豁免审批人。\n\n7.（二·视角D；三）结论：风险表述层级容易让首次接手者误判优先级。理由：三称多数不是架构级障碍，二D又列P0/P1运维项；材料不足：P0/P1与上线门槛的映射关系。\n\n8.（二·视角A；二·视角C；四）结论：current_city口径容易被误解为已有定案。理由：一处写坐标+城市库反查兜底，另一处写改标“起点”或按坐标推算；材料不足：最终口径、城市库来源、精度验收。\n\n9.（二；三；四）结论：对“四视角是否足够支撑决策”的材料闭环不足。理由：多处用“估算”“建议”“待实测”；材料不足：证据清单、每项结论对应数据/记录、偏差处理结论。\n\n10.（背景与目标；二·视角D；三）结论：若问题指“现在可下线8889”，答案应是否定；若指“进入双跑验证”，材料可支持。理由：材料把关自启卸载放在确认无依赖之后；材料不足：无8889依赖检查结果。",
+          "content_empty": false,
+          "tokens": 7684,
+          "credit": 0,
+          "credit_raw": 0.36,
+          "suspicious": []
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 36.8,
+          "model": "deepseek-v4.1-flash",
+          "finish": "length",
+          "text": "总判断：**不足以支持“完全去除 SimHub 的技术方案具备实施可行性”**；材料只足以支持“无显性架构阻断，值得进入双跑验证”。四视角给的是风险清单和工作量估算，多处关键未知仍是待办，不是闭环证据。\n\n1. **（一；二·A）结论：遥测替代未达到可实施证据级。** 理由：18 字段无一次完整实读记录，已知城市偏移错位，4 字段 unverified，多个单位量纲待实测；只能证明“可尝试”。材料不足：全字段运行时基线。\n\n2. **（二·D）结论：P0 陈旧句柄风险未闭环。** 理由：材料自述仅首次打开 MMF，游戏 crash/重启后可能继续返回旧数据；未给重建句柄和 online:false 的实测。反例：重启游戏后 UI 仍显示旧速度/油量且无 stale 标识。（虚构假设，仅示意）\n\n3. **（二·A/D）结论：偏移正确性的前提未证实。** 理由：只引用官方头文件 REVID 12，未载明本机实际安装 DLL 的 REVID/版本；reader 硬编码偏移且无校验，版本不符会整包异常。材料不足：实际 DLL 版本与运行时结构校验记录。\n\n4. **（二·B/C）结论：8890 的 HTTP 契约缺失，无法判定 bridge 改造可行。** 理由：未定义响应字段名、类型、单位、空值、online/time、错误码；bridge 仍按 CU 帧 d.T Sid 映射。反例：字段名或空值策略不一致，DOM 静默空白而非报错。（虚构假设，仅示意）\n\n5. **（二·B/C）结论：Android WebView 访问 8890 的兼容性未验证。** 理由：材料只说可复用 Handler/CORS，未载明本地页面 fetch 的 Origin:null、CORS、明文 HTTP 策略。反例：fetch 被 WebView 拦截，全部字段走 fallback。材料不足：真机 fetch 记录。（虚构假设，仅示意）\n\n6. **（二·A/C）结论：current_city 替代方案不可接受为已闭环。** 理由：坐标+城市库的数据源、覆盖范围、距离阈值、离线更新均未载明；城际、车库、渡口边界无结论。反例：边界最近城市反查给出错误城市，导航语义失真。（虚构假设，仅示意）\n\n7. **（二·A/C）结论：字段口径未定，不能进入实施判定。** 理由：damage_pct 取 max 无聚合定义，trip_distance_km 的“已行驶”派生公式未给，lights_on 非布尔需口径；fuel_pct 未写 fuelCapacity=0 防护。反例：未加载卡车时除零产生 NaN/Infinity 污染 JSON。（虚构假设，仅示意）\n\n8. **（二·C/三）结论：上线门槛不可判定。** 理由：“4",
+          "content_empty": false,
+          "tokens": 9419,
+          "credit": 0.95,
+          "credit_raw": null,
+          "suspicious": [],
+          "unflagged_hypothesis": []
+        }
+      },
+      "cross": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 39.4,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "**结论：本轮 13 条成立、5 条不成立、6 条未决。**\n\n---\n\n**① 确认成立**\n\n1. 18 字段均有 SDK 偏移来源、字段级无死路，但证据水位仅“可尝试”——偏移无一次完整实读、4 字段 verified=False（二.A）。\n2. APK 运行时对 SimHub 的依赖已收窄至 bridge.js 单点，protocol.js 与 dash 构建链为零运行时依赖（一.2、一.3、二.B）。\n3. 8890/8894 与 8889 可并存、回滚物清单明确，双跑与回滚路径成立（二.C、二.D）。\n4. 字段口径（damage 聚合/trip 语义/lights 口径/fuel 换算 0 防护）缺失属原文可锚空白，须随双跑与造数实测收口，schema 冻结是 bridge.js 切换的前置，但 8890 扩展可先行开工（二.A、三路径1→3）。\n5. 判活/online/fallback 契约未定义：MMF 句柄游戏重启后不重建、online:false 无实测闭环、无停滞阈值（二.B、二.D、三建议2）。\n6. 8890 响应字段契约（字段名/类型/空值/错误码）未定义，18 字段契约目前仅是 CU 帧契约（一.1、二.B）。\n7. REVID 12 仅为官方头文件值，本机 DLL revision 未核实、reader 无 REVID 校验，版本前提空白（二.A、二.D）。\n8. current_city 替代方案未闭环：仅一句“坐标+城市库”，无数据源、距离阈值与边界结论（二.A、二.C）。\n9. 上线门槛存在但严格量化验收容差不足，通过标准多为“约等于”，current_city 无通过标准（二.C）。\n10. guard 与 VBS 双启抢端口仅有建议无决策与验证项（二.D）。\n11. 500ms 轮询步进与 800ms 超时误判风险被识别但未进入迁移步骤的缓解条目（二.C vs 三）。\n12. 拓扑（前）中“SimHub 按键回注”须注明历史态，否则与一.3“按键已脱离 SimHub”矛盾（一.3 vs 二.D）。\n13. 非功能指标（轮询性能预算、断连重连契约、WebView 耗电发热）材料未载明（相关二.B、三）。\n\n**② 确认不成立**\n\n1. 后视 8891 与 8893“端口语义未对齐”不成立——8891 为流口、8893 为控制口，角色不同，MoQ 冲突材料已自标 P0 并给出关闭建议（一.2、二.D）。\n2. WebView→8890 通道兼容性质疑不成立——map.js 真机轮询 8890 已得 marker，通道可用性有实证（一.1）。\n3. “字段覆盖闭环”措辞不成立——被二.A 多处“待实测/待定”原文推翻，收敛为“字段级无死路”（二.A）。\n4. “口径须先于双跑闭环”顺序要求不成立——口径只能靠双跑比对与实测产出，构成循环依赖（三路径1→3）。\n5. “上线门槛缺失”不成立——二.C 确列 5 项门槛；仅“首项依赖未完成实测、可达成性悬空”保留（二.C）。\n\n**③ 仍未决（需人拍板）**\n\n1. protocol.js 协议层去向：改 HTTP（二.B）与随 protocol.js 废弃（二.C）互斥，须裁决（二.B vs 二.C）。\n2. current_city 最终方案：坐标反查还是改标“起点/任务起点”，须择一（二.A、二.C）。\n3. 是否采纳“弃坐标 guard、保 VBS 直启”的取舍（二.D）。\n4. 是否关闭 MediaMTX SRT 8890/UDP 与 MoQ 8893/UDP（二.D P0）。\n5. dash 构建链冻结为兼容分支的去留，及 test_dash_builder/test_keymap 关联用例的处置（二.B、二.C）。\n6. damage 聚合规则、trip_distance_km 语义、lights_on 口径的最终取值——须游戏内实测产出，评审不可代决（二.A、二.C）。\n\n**总评**：技术方向“可行、无致命缺口”双方无异议，可作为决策基线；实施可行性以①5—8项缺口补齐和③1—3项裁决为开工前置。",
+          "content_empty": false,
+          "tokens": 8594,
+          "credit": 3.13,
+          "credit_raw": null
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 34.2,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "结论：本轮 10 条成立、4 条不成立、5 条未决。\n\n① 确认成立\n1. 材料不足以支持“完全去除 SimHub 方案具备实施可行性”，仅支持进入双跑验证（一、二、三）。\n2. 18 字段遥测替代无完整实读基线，4 字段 verified=False、量纲待实测，只能判“可尝试”（二·A）。\n3. 游戏重启后陈旧 MMF 句柄/数据冻结的 P0 未闭环（二·D）。\n4. 本机实际 DLL REVID 与 reader 硬编码偏移的版本前提未证实（二·A、二·D）。\n5. 8890 的 HTTP 响应契约未定义，bridge.js 数据源切换须待 schema 冻结（二·B、三）。\n6. current_city 无 SDK 字段，坐标+城市库替代未闭环（二·A、二·C）。\n7. damage/trip/lights/fuel_pct 口径未定，fuelCapacity=0 防护未写（二·A）。\n8. 二·C 五项上线门槛存在，但严格验收缺量化容差（二·C）。\n9. protocol.js 去向、拓扑“前”历史态标注等不依赖实测的文档/架构裁决可在双跑前闭环（二·B、二·D）。\n10. 按键“前”为历史态需注明（一·3、二·D）。\n\n② 确认不成立\n1. WebView 访问 8890 兼容性未验证的质疑不成立，map.js 真机轮询 8890 已得 marker（一·1）。\n2. 后视 8891 与 8893 端口语义冲突不成立，流口与控制口角色不同（一·2、二·D）。\n3. “上线门槛缺失/不可判定”不成立，二·C 已列 5 项门槛（二·C）。\n4. “先闭环 4—6 再双跑”的排序不成立，口径只能靠双跑/造数实测产出（三）。\n\n③ 仍未决\n1. protocol.js/state.js/actions.json/tests/test_core.mjs 是改 HTTP 还是随协议层废弃，需人拍板（二·B vs 二·C）。\n2. dash 构建链冻结为兼容分支还是降为回退产物验证，需人拍板（二·B vs 二·C）。\n3. current_city 的坐标+城市库兜底是否可接受，需人拍板（二·A）。\n4. damage 取 max、trip 派生公式、lights 判定口径及 fuelCapacity=0 防护写法，需人拍板（二·A）。\n5. guard 与 VBS 双启冲突保留谁，需人拍板（二·D）。",
+          "content_empty": false,
+          "tokens": 12044,
+          "credit": 1.1,
+          "credit_raw": null
+        }
+      },
+      "cross_rounds": [
+        {
+          "round": 1,
+          "kind": "质询",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 29.7,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 对反方首轮意见的逐条判定\n\n**1. 遥测替代未达实施证据级 —— 成立。**\n依据：二·A 全部偏移来自官方头文件推导，材料通篇无一次 18 字段完整实读记录；一·1 明载 4 个 verified=False、量纲多个待实测；telemetry_reader.py:42-43 城市偏移已被证伪（二·A 高风险项）。“只能证明可尝试”的定性符合材料实际证据水位。\n\n**2. P0 陈旧句柄风险未闭环 —— 成立。**\n依据：二·D 新增风险自述 telemetry_server.py:22-34 仅首次 open_mmf；三·建议 2 将“按 sdkActive/time 判活重建句柄”列为待办步骤而非已完成项。材料确无重建/online:false 的实测记录，“未闭环”判断准确。\n\n**3. DLL 版本前提未证实 —— 成立。**\n依据：二·A 仅引用官方 hpp 的 REVID 12，全文未载明本机实际安装 DLL 的 revision；二·D 明载 reader“无 REVID 校验”，与二·A 的“启动校验”表述矛盾（一处是现状、一处是建议），实际版本确为材料空白项。\n\n**4. 8890 HTTP 契约缺失 —— 成立。**\n依据：一·1 的 18 字段契约是 CU 帧（8889 WS）契约；二·B 改造清单仅写“输出全字段+fallback+online”“fetch(8890)→字段映射 DOM”，未定义新响应的字段名、类型、单位、空值与错误码。契约确实是改造前置缺口。\n\n**5. WebView 访问 8890 兼容性未验证 —— 不成立。**\n依据：一·1 明载 map.js 已轮询 8890 且“真机验证 marker left=51.57% top=48.70%”——同一 WebView、同一 HTTP 服务、同一 CORS Handler 已在真机跑通。反方的“fetch 被拦截全走 fallback”反例与已核实事实直接冲突，该项不成立（新字段量纲问题是另一回事，通道兼容性已被 map.js 实证）。\n\n**6. current_city 替代方案未闭环 —— 成立。**\n依据：二·A 标注“❌需替代方案”，仅一句“坐标+城市库反查兜底”；二·C 给“改标起点或按坐标推算”两个方向但无数据源、阈值、边界结论。确无任何闭环要素，“不可接受为已闭环”的表述准确。\n\n**7. 字段口径未定 + 除零防护缺失 —— 成立。**\n依据：二·A 中 damage_pct“取 max 待实测”、trip_distance_km“语义待定”、lights_on“需定口径”；fuel_pct 换算式 fuel/fuelCapacity*100 确未写 fuelCapacity=0 防护。均为材料原文可锚定的空白。\n\n**8. 上线门槛不可判定 —— 部分成立（意见被截断，仅判可见部分）。**\n依据：二·C 明确给出 5 项上线门槛清单，“门槛缺失”层面的指控不成立；但门槛首项“4 个 unverified 字段有结论”本身依赖未完成的实测，门槛可达成性确实悬空，“不可判定”作为对可执行性的质疑部分成立。\n材料不足：该条“理由”自“'4”处截断，完整论点无法核对，仅能就可见部分判定。\n\n## 总体\n\n反方 8 条中 6 条成立、1 条不成立（第 5 条，与一·1 真机实证冲突）、1 条部分成立且文本不完整。其总判断“仅足以进入双跑验证”与材料三自述的“实测和工程问题”定位实质一致，未见夸大；唯一实质性错误是忽略了 map.js 已实证 WebView→8890 通道可用。",
+              "content_empty": false,
+              "tokens": 5935,
+              "credit": 2.04,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 37.7,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "1. 部分成立。二.A确有18字段来源，但“闭环”过强：damage无聚合、trip语义、lights口径均待实测，城市偏移还错位；4个verified=False未收口。\n2. 成立。一.仍依赖1与二.B支持APK运行时遥测依赖收窄到bridge.js；二.B已列probe、serve_app、README等隐藏依赖，称“基本完整”可接受。\n3. 成立。二.C回滚物清单与8890/8894/8889并存方案明确，二.D双跑不卸SimHub；材料内未见反证。\n4. 部分成立。二.A的trip/lights/damage/current_city确未决；但“无法开工”过强，三的路径1双跑逐字段比对、路径4造数实测正是收口手段。\n5. 成立。二.B称protocol.js协议层改HTTP，二.C称tests握手/CU/link随protocol.js废弃，二者未裁决，测试基线和工作量确实悬空。\n6. 部分成立。按键时点：一.3称已脱离，二.D“拓扑（前）”仍写SimHub按键回注，需注明“前”为历史态。后视质疑不准：一.2的8891是WebRTC，二.D的8893是rearview控制口；材料另指MoQ 8893冲突并建议关闭，不是两处语义未对齐。\n7. 成立。二.B只写输出fallback+online，二.D只写sdkActive/time停滞即online:false；材料不足：判活阈值、UI降级、18字段fallback契约未载明。\n8. 部分成立。二.C已对4个verified=False给验证描述（fuel加满/低油、trip 5km、current_city起点、lights 1s内0/1），并非“仅少数字段”；但容差多为≈/约等于，严格通过标准确实不足。\n9. 成立。二.D有“保留VBS、弃用坐标guard”建议，三迁移步骤未列决策/验证项，冲突未闭环。\n10. 成立。二.C识别500ms步进与800ms误判，三风险⑤也承认体感下降，但迁移步骤无缓解条目。\n11. 成立。二.B仅提map.js与bridge共用轮询避免双份500ms；材料不足：性能预算、断连重连契约、WebView耗电发热评估未载明。\n总评：部分成立。方向可行与实施前有缺口可认可；但“先闭环第4—6项再双跑”与三的“双跑逐字段比对”顺序需调整，且第6后视子项不成立。",
+              "content_empty": false,
+              "tokens": 11472,
+              "credit": 1.13,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 2,
+          "kind": "回应",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 19.0,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "**逐条回应（第2轮）**\n\n**1. 部分接受。** 对方指“闭环”过强有材料锚点：二.A 确有 damage“取 max 待实测”、trip“语义待定”、lights“需定口径”、城市偏移错位（二.A 高风险项）。我首轮“字段覆盖闭环”措辞过强，收回“闭环”一词，改为“字段级无死路”——这与对方认可的“无致命缺口”实质一致，分歧仅在措辞强度。\n\n**2. 接受。** 对方判定与我首轮一致，无异议。\n\n**3. 接受。** 同上，无异议。\n\n**4. 部分接受。** 对方称“无法开工”过强，有道理：三·路径1双跑逐字段比对正是收口手段，且三的路径顺序本身是“1双跑→4实测→3切 bridge.js”，即 bridge.js 切换排在字段收口之后。我修正表述：**双跑准备（8890 扩展）可先行开工；但 bridge.js 数据源切换确实以 schema 冻结为前置**（三路径 1→3 的顺序即证明），这一部分判断不变。\n\n**5. 接受。** 对方与我首轮判定一致。\n\n**6. 部分接受——后视子项接受对方纠错，撤回该子项。** 复核原文：一.2 的 8891 是 WebRTC 流端口，二.D 的 rearview_ctl.py:8893 是控制端口，两者角色不同、并非语义未对齐；而 MoQ 8893 冲突材料已自行标注为 P0 并给出“建议关闭”（二.D 新增风险）。我把“控制口 8893 与流口 8891 并存”误读为端口语义冲突，属我方误读，撤回。按键时点子项对方已认可“需注明‘前’为历史态”（一.3 vs 二.D），该子项维持。\n\n**7. 接受。** 无异议。\n\n**8. 部分接受。** 对方纠偏成立：二.C 确对 fuel/trip/current_city/lights 给了逐字段验证描述，我“仅少数字段”的表述不准，收回。但维持核心判断：二.C 的通过标准多为\"≈100\"“约等于”“1s 内 0/1”，无量化容差（current_city 无通过标准），严格验收标准缺失的判断不变，与对方“严格通过标准确实不足”实际一致。\n\n**9. 接受。** 无异议。\n\n**10. 接受。** 无异议。\n\n**11. 接受。** 无异议。\n\n**总评回应：部分接受，修正我方排序建议。** 对方指出“先闭环 4—6 再双跑”与三的路径顺序冲突，这对第 4 项成立：damage/trip/lights/current_city 的口径**只能靠双跑比对与造数实测产出**，要求双跑前闭环是循环依赖，我方首轮顺序对该部分有误。修正为：**不依赖实测的裁决项先行**——protocol.js 去向裁决（二.B vs 二.C 互斥）、二.D 拓扑“前”注明历史态、guard/VBS 冲突决策——这些属文档与架构决策，可在双跑前闭环；**字段口径项随双跑收口**。第 6 项后视子项按上文第 6 条撤回，其余首轮意见维持。",
+              "content_empty": false,
+              "tokens": 7602,
+              "credit": 1.57,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 11.5,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "1. **接受。**（二·A）18 字段偏移均来自官方头文件推导，材料无一次完整实读；4 个 verified=False、量纲待实测，“仅可尝试”的证据水位判断成立。\n2. **接受。**（二·D、三·建议2）材料自述仅首次 open_mmf，判活重建句柄仍列为待办，确无重建与 online:false 实测闭环。\n3. **接受。**（二·A、二·D）仅引官方 REVID 12，未载本机 DLL revision；二·D 又写 reader 无 REVID 校验，版本前提确为空白。\n4. **接受。**（一·1、二·B）18 字段契约是 CU 帧契约；二·B 只写“输出全字段+fallback+online”，未定义 8890 响应字段名、类型、空值、错误码。\n5. **接受。**（一·1）map.js 已真机轮询 8890 并得 marker，证明同一 WebView→8890 通道可用；我原条把通道兼容与字段契约混同，撤回该质疑。\n6. **接受。**（二·A、二·C）二·A 标“❌需替代方案”仅一句坐标+城市库；二·C 给方向但无数据源、距离阈值、边界结论，未闭环判断成立。\n7. **接受。**（二·A）damage 取 max 待实测、trip 语义待定、lights 需定口径；fuel/fuelCapacity 换算式未写 0 防护，均为原文可锚空白。\n8. **部分接受。**（二·C、三）二·C 确列 5 项上线门槛，“门槛缺失”不成立；但首项“4 个 unverified 有结论”依赖未完成实测，可达成性仍悬空。我首轮该条文本截断，完整论点无法核对，仅就可见部分接受此判定。",
+              "content_empty": false,
+              "tokens": 7260,
+              "credit": 0.42,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 3,
+          "kind": "终裁",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 39.4,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "**结论：本轮 13 条成立、5 条不成立、6 条未决。**\n\n---\n\n**① 确认成立**\n\n1. 18 字段均有 SDK 偏移来源、字段级无死路，但证据水位仅“可尝试”——偏移无一次完整实读、4 字段 verified=False（二.A）。\n2. APK 运行时对 SimHub 的依赖已收窄至 bridge.js 单点，protocol.js 与 dash 构建链为零运行时依赖（一.2、一.3、二.B）。\n3. 8890/8894 与 8889 可并存、回滚物清单明确，双跑与回滚路径成立（二.C、二.D）。\n4. 字段口径（damage 聚合/trip 语义/lights 口径/fuel 换算 0 防护）缺失属原文可锚空白，须随双跑与造数实测收口，schema 冻结是 bridge.js 切换的前置，但 8890 扩展可先行开工（二.A、三路径1→3）。\n5. 判活/online/fallback 契约未定义：MMF 句柄游戏重启后不重建、online:false 无实测闭环、无停滞阈值（二.B、二.D、三建议2）。\n6. 8890 响应字段契约（字段名/类型/空值/错误码）未定义，18 字段契约目前仅是 CU 帧契约（一.1、二.B）。\n7. REVID 12 仅为官方头文件值，本机 DLL revision 未核实、reader 无 REVID 校验，版本前提空白（二.A、二.D）。\n8. current_city 替代方案未闭环：仅一句“坐标+城市库”，无数据源、距离阈值与边界结论（二.A、二.C）。\n9. 上线门槛存在但严格量化验收容差不足，通过标准多为“约等于”，current_city 无通过标准（二.C）。\n10. guard 与 VBS 双启抢端口仅有建议无决策与验证项（二.D）。\n11. 500ms 轮询步进与 800ms 超时误判风险被识别但未进入迁移步骤的缓解条目（二.C vs 三）。\n12. 拓扑（前）中“SimHub 按键回注”须注明历史态，否则与一.3“按键已脱离 SimHub”矛盾（一.3 vs 二.D）。\n13. 非功能指标（轮询性能预算、断连重连契约、WebView 耗电发热）材料未载明（相关二.B、三）。\n\n**② 确认不成立**\n\n1. 后视 8891 与 8893“端口语义未对齐”不成立——8891 为流口、8893 为控制口，角色不同，MoQ 冲突材料已自标 P0 并给出关闭建议（一.2、二.D）。\n2. WebView→8890 通道兼容性质疑不成立——map.js 真机轮询 8890 已得 marker，通道可用性有实证（一.1）。\n3. “字段覆盖闭环”措辞不成立——被二.A 多处“待实测/待定”原文推翻，收敛为“字段级无死路”（二.A）。\n4. “口径须先于双跑闭环”顺序要求不成立——口径只能靠双跑比对与实测产出，构成循环依赖（三路径1→3）。\n5. “上线门槛缺失”不成立——二.C 确列 5 项门槛；仅“首项依赖未完成实测、可达成性悬空”保留（二.C）。\n\n**③ 仍未决（需人拍板）**\n\n1. protocol.js 协议层去向：改 HTTP（二.B）与随 protocol.js 废弃（二.C）互斥，须裁决（二.B vs 二.C）。\n2. current_city 最终方案：坐标反查还是改标“起点/任务起点”，须择一（二.A、二.C）。\n3. 是否采纳“弃坐标 guard、保 VBS 直启”的取舍（二.D）。\n4. 是否关闭 MediaMTX SRT 8890/UDP 与 MoQ 8893/UDP（二.D P0）。\n5. dash 构建链冻结为兼容分支的去留，及 test_dash_builder/test_keymap 关联用例的处置（二.B、二.C）。\n6. damage 聚合规则、trip_distance_km 语义、lights_on 口径的最终取值——须游戏内实测产出，评审不可代决（二.A、二.C）。\n\n**总评**：技术方向“可行、无致命缺口”双方无异议，可作为决策基线；实施可行性以①5—8项缺口补齐和③1—3项裁决为开工前置。",
+              "content_empty": false,
+              "tokens": 8594,
+              "credit": 3.13,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 34.2,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "结论：本轮 10 条成立、4 条不成立、5 条未决。\n\n① 确认成立\n1. 材料不足以支持“完全去除 SimHub 方案具备实施可行性”，仅支持进入双跑验证（一、二、三）。\n2. 18 字段遥测替代无完整实读基线，4 字段 verified=False、量纲待实测，只能判“可尝试”（二·A）。\n3. 游戏重启后陈旧 MMF 句柄/数据冻结的 P0 未闭环（二·D）。\n4. 本机实际 DLL REVID 与 reader 硬编码偏移的版本前提未证实（二·A、二·D）。\n5. 8890 的 HTTP 响应契约未定义，bridge.js 数据源切换须待 schema 冻结（二·B、三）。\n6. current_city 无 SDK 字段，坐标+城市库替代未闭环（二·A、二·C）。\n7. damage/trip/lights/fuel_pct 口径未定，fuelCapacity=0 防护未写（二·A）。\n8. 二·C 五项上线门槛存在，但严格验收缺量化容差（二·C）。\n9. protocol.js 去向、拓扑“前”历史态标注等不依赖实测的文档/架构裁决可在双跑前闭环（二·B、二·D）。\n10. 按键“前”为历史态需注明（一·3、二·D）。\n\n② 确认不成立\n1. WebView 访问 8890 兼容性未验证的质疑不成立，map.js 真机轮询 8890 已得 marker（一·1）。\n2. 后视 8891 与 8893 端口语义冲突不成立，流口与控制口角色不同（一·2、二·D）。\n3. “上线门槛缺失/不可判定”不成立，二·C 已列 5 项门槛（二·C）。\n4. “先闭环 4—6 再双跑”的排序不成立，口径只能靠双跑/造数实测产出（三）。\n\n③ 仍未决\n1. protocol.js/state.js/actions.json/tests/test_core.mjs 是改 HTTP 还是随协议层废弃，需人拍板（二·B vs 二·C）。\n2. dash 构建链冻结为兼容分支还是降为回退产物验证，需人拍板（二·B vs 二·C）。\n3. current_city 的坐标+城市库兜底是否可接受，需人拍板（二·A）。\n4. damage 取 max、trip 派生公式、lights 判定口径及 fuelCapacity=0 防护写法，需人拍板（二·A）。\n5. guard 与 VBS 双启冲突保留谁，需人拍板（二·D）。",
+              "content_empty": false,
+              "tokens": 12044,
+              "credit": 1.1,
+              "credit_raw": null
+            }
+          }
+        }
+      ]
+    },
+    "q2": {
+      "question": "18 个遥测字段的偏移、单位换算、口径定义及 REVID 校验方案是否存在影响迁移实施的错误或遗漏？",
+      "roles": {
+        "反方挑刺": {
+          "ok": true,
+          "sec": 35.7,
+          "model": "deepseek-v4.1-flash",
+          "finish": "length",
+          "text": "我们需要回答【问题2】，针对18字段偏移、单位换算、口径定义、REVID校验方案，找影响迁移实施的错误或遗漏。必须按评审要求：只依据材料，挑刺反方，逐条编号，先结论后理由，每条不超过3行，标注小节号，材料未分节则标“材料未分节”。材料分节有背景、一、二（视角A-D）、三、四。问题2对应视角A、B、C、D等。需要具体反例或改法，不提新设计。可做虚构假设推演并标注。材料事实与假设推演分开列。每条意见标注对应材料小节号。每条不超过3行。需要识别错误/遗漏。要仔细分析材料中字段偏移与换算方案。\n\n先梳理材料提供的字段和偏移：\n- speed_kmh: speed@948 m/s *3.6\n- rpm: engineRpm@952\n- gear: truck_i.gear@504（倒挡为负）\n- fuel_pct: fuel@1000 / fuelCapacity@704 *100\n- fuel_l: fuel@1000 L\n- damage_pct: wearEngine@1036…wearWheels@1052 0-1，无聚合，取max待实测\n- odometer_km: truckOdometer@1056 km\n- trip_distance_km: plannedDistanceKm@104 / routeDistance@1060 m，“已行驶”需派生，语义待定\n- nav_remaining_km: routeDistance@1060 m /1000（或受 scale@700 影响）\n- nav_eta_min: routeTime@1064 s /60\n- speed_limit: speedLimit@1068 m/s *3.6\n- destination_city: cityDst@2748 char[64]\n- current_city: SDK无，citySrc@3004是任务起点，需坐标+城市库反查兜底\n- truck_name: truckName@2492，品牌@2364\n- lights_on: lightsBeamLow@1583 / lightsParking@1582 / lightsDashboard@1032(0-1)，非布尔非位掩码，需定口径\n- handbrake: parkBrake@1566 bool\n- retarder_level: retarderBrake@112，上限 retarderStepCount@80，0基待实测\n- throttle_pct: userThrottle@960 0-1 *100（有效值 gameThrottle@976）\n\n高风险：tools/telemetry_reader.py:42-43 cityDst/citySrc偏移错位（2620实为cargo，2748才是cityDst）；damage/trip/lights/current_city口径需实测；DLL升级若REVID≠12结构可能变，启动校验偏移40 revision、52/56 telemetry版本，不符拒读降级。\n\n需要找错误或遗漏。可能的问题：\n\n1. fuel_pct 使用 fuel@1000 / fuelCapacity@704 *100。燃料容量偏移704在 truck 结构？可能 fuelCapacity 是 float? 需要确认单位？材料未说明 fuel@1000 单位是否 L，fuel_l 直接可读（L）。如果 fuelCapacity 是升，那可以。但遗漏：fuel_pct 在油箱容量变化/双油箱/不同卡车容量？没有说明 fuelCapacity 与 fuel 是否同一单位、量纲未实测。还有 fuel_pct 是 verified=False，需要实测。有一个具体风险：除零，fuelCapacity=0 时；以及燃料容量可能是百分比？材料说 fuel_l 直接可读 L，容量@704 可能也是 L。可提除零保护/边界。但这是否影响迁移？需要具体反例。意见：fuel_pct 换算未定义 fuelCapacity=0 或异常值时的处理，且 fuel_l 与 fuelCapacity 是否同量纲未实测；若容量偏移读到0，迁移后油量显示 NaN/Inf，需实测并加钳位。对应视角A/B/C。每条不超过3行。\n\n2. damage_pct 取 max of wearEngine…wearWheels。遗漏：wear 字段范围 0-1，但取 max 是否代表 damage_pct？口径定义不完整：磨损可能不是损伤，且 wear 包含轮胎/传动等，取 max 会导致保养磨损被误报为碰撞损伤。C视角要求撞车实测。可提：damage_pct 口径“取 max”未说明是否包含正常磨损，且未列出具体 wear 字段范围（wearEngine@1036…wearWheels@1052 省略了中间字段），迁移后可能显示旧车高损伤。改法：定义聚合字段清单与阈值/或改字段名。这是影响迁移的口径问题。\n\n3. trip_distance_km: plannedDistanceKm@104 / routeDistance@1060 m，“已行驶”需派生，语义待定。问题：plannedDistanceKm@104 是任务计划总里程，不是已行驶；routeDistance@1060 是剩余路线距离，已行驶=计划总里程-剩余？但材料没有给出派生公式，且 routeDistance 受 scale@700 影响（nav_remaining 提到或受 scale 影响）。遗漏：若用 plannedDistanceKm - routeDistance，需要确认 plannedDistanceKm 单位（材料写@104但没单位，可能 km?），且任务中途接单/取消/改道时 baseline 变化；迁移后 trip_distance 会跳变。C视角要求跑5km约等于 Odometer 增量而非任务总里程。可提：方案未定义任务外自由驾驶时的 trip_distance_km，plannedDistanceKm 可能为0，派生为负或0；影响迁移验收。具体反例：自由驾驶无任务，plannedDistanceKm=0，routeDistance=0，已行驶=0；或任务总里程小于剩余导致负值。需给改法：明确 trip_distance 来源为 odometer 增量或仅任务模式。但“不提新设计”，可以指出遗漏和需定义口径。\n\n4. nav_remaining_km: routeDistance@1060 m /1000（或受 scale@700 影响）。问题：routeDistance 和 trip_distance 共用@1060，但 trip_distance 说 plannedDistanceKm@104 / routeDistance@1060，nav_remaining 说 routeDistance@1060。可能 routeDistance 是剩余距离？如果 scale@700 影响，单位换算未定。遗漏：scale 是地图比例，routeDistance 是否已按 scale 折算？需实测。还有 nav_remaining 在无导航时为0还是异常？口径未定义。影响迁移：导航剩余距离显示 0 或巨大值。可提具体反例：未接任务时 routeDistance 可能为 0/无效，UI 显示 0 km 而非隐藏。需要定义无导航态。\n\n5. nav_eta_min: routeTime@1064 s /60。遗漏：routeTime 是秒，但可能受游戏时间加速影响？材料未提。更明显：未说明负值/无导航时处理，且 ETA 分钟取整规则（floor/round）未定义；迁移后 59s 显示0或1分钟。可提小问题但可能不够影响迁移。需要挑关键。\n\n6. speed_limit: speedLimit@1068 m/s *3.6。问题：SCS telemetry speedLimit 可能单位是 m/s? 官方 speedLimit 在 truck? 需要确认。材料说 m/s，但路牌限速通常 km/h。若实际是 m/s 则*3.6。潜在错误：speedLimit 可能为 0 表示无限速/无数据，直接*3.6显示0，UI可能显示限速0。口径未定义无数据态。可提：未定义 speedLimit=0 或负值时是否隐藏；迁移后无限速路段显示“0 km/h”限速。改法：实测并加无效值过滤。对应视角C要求对照路牌。\n\n7. gear: truck_i.gear@504 直接可读（倒挡为负）。遗漏：gear 的0基/1基？材料说倒挡为负，但未说明空挡和前进挡映射。SCS gear 可能是 -1=倒挡,0=空挡,1..=前进挡？如果是，UI需要显示 R/N/数字。口径未定义。还有 retarder_level 0基待实测。gear 没有标待实测，可能假设直接。但影响迁移：显示“-1”而非R。可提：gear 负值/零值映射未定义，迁移后倒挡和空挡显示错误。这是口径遗漏。\n\n8. retarder_level: retarderBrake@112，上限 retarderStepCount@80，0基待实测。问题：retarderBrake 可能是 0..stepCount，0基待实测；如果 retarderStepCount=0 时除零/上限？还有 retarder_level 的 UI 是 0-8 边界正确。遗漏：未定义 retarderBrake 与 stepCount 的映射（是否直接相等，还是需要减1），且 stepCount 可能随卡车变化。C视角已列必测。可提：迁移前未实测0基，若直接透传会出现“拉一档显示2档”或满档超上限。需要给反例：stepCount=3, retarderBrake=3，若UI期望0-3/0-8。但材料已标待实测，不算遗漏？可能算风险已识别。要挑没被识别的。\n\n9. throttle_pct: userThrottle@960 0-1 *100（有效值 gameThrottle@976）。问题：userThrottle 是玩家输入，gameThrottle 是游戏实际油门；材料说“有效值 gameThrottle@976”但换算公式仍写 userThrottle@960*100。到底用哪个？这是明确矛盾/遗漏：字段方案用 userThrottle，但括号说有效值 gameThrottle，未定义最终取哪个；迁移后巡航/自动油门时显示不一致。C视角要求满油门=100。可提：两个偏移并存且未指定优先级，需明确取 gameThrottle 或 userThrottle，否则验收标准“满油门=100”不成立。这是关键错误。\n\n10. current_city: SDK无此字段，citySrc@3004是任务起点，需坐标+城市库反查兜底。问题：方案说citySrc是任务起点，却用它替代current_city；这会把当前城市显示为起点城市，行驶中错误。材料也承认需坐标+城市库反查兜底，但“坐标+城市库”未定义数据来源、精度、边界；且坐标反查需要地图/城市库，材料没有。影响迁移：current_city 无法验收。C视角建议改标“起点”或按坐标推算。可提：替代方案不可接受除非改名或实现反查；当前方案把起点当当前城市，跨城后显示错误。需要具体反例：从柏林到慕尼黑，途中 current_city 仍显示柏林。改法：迁移验收前要么改名“起点城市”，要么明确反查数据源。这是问题2核心。\n\n11. destination_city: cityDst@2748 char[64]。高风险说 telemetry_reader.py:42-43 的 cityDst/citySrc 偏移错位（2620 实为cargo，2748才是cityDst）。但视角A又说 current_city: citySrc@3004是任务起点。需要检查：citySrc@3004 是否也错？高风险只提 cityDst/citySrc偏移错位，括号“2620实为cargo，2748才是cityDst”；那么 citySrc 实际偏移是多少？材料说 citySrc@3004，但高风险说 cityDst/citySrc偏移错位，可能 reader 当前读2620和2748？需要仔细：视角A高风险：“tools/telemetry_reader.py:42-43 的 cityDst/citySrc 偏移错位（2620 实为 cargo，2748 才是 cityDst）”。这意味着当前 reader 可能把 cityDst 读在2620，实际2748。但方案中 destination_city 已写 cityDst@2748，current_city 写 citySrc@3004。问题：citySrc@3004 是否经过核实？高风险只说2620实为cargo，2748才是cityDst，没有说 citySrc 的偏移是否也错。如果当前 reader 的 citySrc 偏移也错位，方案未给出正确 citySrc 偏移。材料未载明 citySrc 正确偏移，只说 citySrc@3004。可提：方案修正了 cityDst 到2748，但 citySrc@3004 的正确性未说明，且高风险仅点出 cityDst/citySrc 错位；迁移前需确认 citySrc 偏移，否则 current_city“起点”仍读错。这是遗漏。但要注意材料说视角A高风险是“cityDst/citySrc 偏移错位（2620 实为 cargo，2748 才是 cityDst）”，可能 citySrc 也被错读。可标注材料不足：缺 citySrc 正确偏移的实测/校验结果。符合“材料不足：<缺哪项>”。好。\n\n12. REVID 校验方案：启动校验偏移40 revision、52/56 telemetry版本，不符拒读降级。问题：材料说 DLL 升级若 REVID≠12 结构可能变，启动校验偏移40的 revision、52/56的 telemetry 版本，不符则拒读降级。遗漏/错误：\n- 只校验 revision/version，不校验插件是否已加载、共享内存是否存在、结构体大小/字段偏移是否匹配。REVID 相同但游戏版本/DLC/卡车结构可能变？SCS telemetry 结构可能随游戏版本增加字段，但偏移在末尾？需要具体。\n- 偏移40/52/56本身的读取需要先打开 MMF；如果插件未加载，读这些偏移会得到垃圾值，可能误判为“版本不符”并拒读，而不是等待；迁移后启动顺序问题。D视角说 telemetry_reader.py:26-43 硬编码偏移，18字段扩展遇插件未加载/偏移失效会整包异常，无REVID校验。但A说加校验。需要指出：REVID 校验只在启动时做一次，游戏更新/插件重载后不会重新校验；若进程不重启，继续用旧偏移。材料没有说校验时机。可提：校验时机未定义，若只在启动校验，DLL热更新/游戏重启后不会触发，仍可能读错。这是影响迁移。\n- “不符则拒读降级”没有定义降级形态：是返回 online:false 还是部分字段？UI 是否全0？需要具体。D视角建议字段级 try/except + fallback，sdkActive=false/time停滞即 online:false。可提：REVID 不符时整体拒读与字段级 fallback 冲突，迁移后一个版本不符会导致全部18字段不可用，而非仅异常字段；需明确降级粒度。这是关键。\n- 偏移40 revision、52/56 telemetry版本：材料未给出这些偏移的字段名和期望值，未说明大小端/类型；如果读错类型，校验无效。可提材料不足：缺偏移40/52/56的类型、期望值、以及 REVID=12 与 telemetry 版本的对应关系。但可能太细。\n- 还有：REVID 校验不能防止“偏移在结构体内变化但 REVID 不变”吗？SCS telemetry 的 PLUGIN_REVID 是插件修订号，通常结构变化会升级；但游戏版本可能影响共享内存布局？可做假设推演。需要标注虚构假设。例如：若游戏更新只改 telemetry 版本而不改 PLUGIN_REVID，单校验 REVID 会漏检；需同时校验 telemetry 版本。材料已有52/56 telemetry版本，所以不算漏。但未说明两者不一致时优先哪个、是否都拒读。可提：REVID 与 telemetry 版本两个校验的条件逻辑未定义（AND/OR），可能出现一个符一个不符时行为不明。影响迁移测试。\n\n13. 字段偏移整体：材料说“18字段扩展遇插件未加载/偏移失效会整包异常，无 REVID 校验”（D视角），而A高风险说加REVID校验。但问题2问方案是否存在错误/遗漏。需要检查偏移数值本身是否有明显错误：\n- speed@948, engineRpm@952：SCS telemetry 的 speed 在 truck 结构，engineRpm 也在 truck？偏移948/952可能属于 truck 结构。但材料没有说明这些偏移是相对于共享内存起始还是相对于 truck 子结构。tools/telemetry_reader.py 的 read_at 可能已处理。但字段方案列出绝对偏移，如果共享内存头部有变化？REVID校验偏移40。可能问题：字段偏移没有标明所属结构体/基址，迁移时容易把绝对偏移当全局。材料中 truck_i.gear@504，truckName@2492，cityDst@2748，citySrc@3004，这些偏移差异大，可能属于不同子结构。需确认。可提：方案未注明各偏移的基址（共享内存头 vs truck 子结构）和类型宽度，18字段混用绝对偏移，迁移实施时易重蹈 cityDst/citySrc 错位。这是实施影响。改法：在 schema 中固定 (基址, 偏移, 类型, 单位) 并逐字段探针。材料有 src/telemetry_schema.py 字段契约，但未列类型。可提材料不足：缺字段类型（float/int/char数组）与基址。这很关键，因为 char[64] 与 float 读取方式不同。问题2要求偏移、单位换算、口径定义、REVID校验。类型遗漏是实施错误。\n- fuelCapacity@704 与 fuel@1000：如果 fuelCapacity 是 float，fuel 是 float；但未列类型。可合并为一条“偏移表缺类型/基址”。\n\n14. 单位换算错误可能：\n- speed_limit: speedLimit@1068 m/s *3.6。SCS telemetry speedLimit 可能单位是 m/s? 需要确认官方。但材料称根据官方 hpp。可能没问题。\n- nav_remaining_km: routeDistance@1060 m，需 /1000（或受 scale@700 影响）。如果 routeDistance 单位是米，/1000。但 scale@700 是地图比例？在 SCS telemetry 中 scale 可能是导航地图缩放？不一定影响 routeDistance。材料自己写“或受 scale@700 影响”，未定。可提：换算公式存在未决分支，迁移验收无法定标准；需实测 routeDistance 与 Route Advisor 对照，确定是否乘 scale。反例：若 routeDistance 已按 scale 折算，再乘 scale 会偏离。这是影响迁移的遗漏。\n- damage_pct: 0-1 取max，但字段名 damage_pct 应该 *100。材料没有明确写 *100？它说“0-1，无聚合值，取 max 待实测”。C视角说 damage/throttle 撞车/满油门 0-1 需 *100。方案中 damage_pct 没有写 *100，只在 C 提。若实施按字段名 damage_pct 直接输出0-1，UI显示0-1%。这是明确遗漏：A视角 damage_pct 未给 *100 换算，B/C 才提。可提：damage_pct 的换算在字段方案中缺失 *100，仅 QA 备注；迁移实施若按 A 表直接映射会输出 0-1 而非百分比。改法：在 schema 单位中明确 *100 并钳位。这是好意见。\n- gear 倒挡为负，但未说明显示映射；不是单位。\n- fuel_pct 公式 fuel/fuelCapacity*100，但 fuel_l 直接可读 L；如果 fuelCapacity 是升，OK。但 fuel_pct 的 verified=False，需要加满跑到低油。遗漏：fuel_pct 与 fuel_l 可能来自不同油箱/AdBlue？材料未提。可忽略。\n- throttle_pct: userThrottle@960 0-1，需*100（有效值 gameThrottle@976）。这里“有效值 gameThrottle”可能意味着 userThrottle 在自动驾驶/巡航时无效；但公式写 userThrottle。已提。\n- odometer_km: truckOdometer@1056 直接可读（km）。遗漏：truckOdometer 可能是 float km，但游戏内里程可能是米？官方 truckOdometer 单位 km? 材料称直接。需要实测？C没列 odometer 实测，只 trip 对照。可能小。\n- trip_distance_km: plannedDistanceKm@104 单位未写。如果 plannedDistanceKm 是 km，routeDistance 是 m，派生需要统一单位。材料写“plannedDistanceKm@104 / routeDistance@1060 m”，可能 plannedDistanceKm 也是 m？名称 Km 暗示 km。若直接相减会差1000倍。这是明显单位风险：trip_distance_km 派生未给公式和单位统一，plannedDistanceKm 单位未标。可提：缺 plannedDistanceKm 单位与派生公式，若按 km 与 m 直接相减，结果错1000倍；迁移验收“跑5km约等于Odometer增量”无法通过。这是关键。\n- nav_eta_min: routeTime@1064 s /60。遗漏：取整方式；无导航。小。\n- speed_limit: 若 speedLimit=0 表示无限制，*3.6=0；UI可能显示0。口径。\n- lights_on: lightsBeamLow@1583 / lightsParking@1582 / lightsDashboard@1032(0-1)，非布尔非位掩码，需定口径。问题：三个字段类型不同（前两个可能是bool，dashboard是0-1），且“lights_on”一个布尔无法表达近光/远光/停车灯/仪表灯。C要求近光/远光/关1s内0/1，但方案没有定义远光字段（lightsBeamHigh?）。材料只列 lightsBeamLow、lightsParking、lightsDashboard，没有 high beam。若 UI 需要远光状态，遗漏。可提：lights_on 口径未覆盖远光/雾灯，且 lightsDashboard 是 0-1 非布尔，直接 OR 可能把仪表灯当大灯；迁移后白天仪表灯亮就显示大灯开。这是具体反例。改法：定义 lights_on = beamLow||beamHigh||parking? 并加阈值。但材料没提 high beam 偏移，材料不足。可提。\n- handbrake: parkBrake@1566 bool。可能没问题。\n- retarder_level: retarderBrake@112，上限 retarderStepCount@80，0基待实测。遗漏：retarderStepCount 可能为0（无缓速器），需要处理；且 retarderBrake 可能是 0..stepCount，UI 0-8 边界。可提边界除零/无缓速器。C已列逐档±。但方案未给 stepCount=0 时显示。可提。\n- current_city: 已提。\n- destination_city: char[64] 编码？材料未说编码（UTF-8/UTF-16/ASCII）。城市名可能非ASCII，char[64] 读取编码错误会乱码。这是实施遗漏。SCS telemetry 的 char 可能是 UTF-8? 需要确认。可提：cityDst/citySrc 为 char[64] 但未定义编码与截断/空终止处理，迁移后中文/特殊字符城市名可能乱码或越界。材料中城市名英文？欧卡城市名有非ASCII（如 Malmö, Zürich）。具体反例：Malmö 若按 ASCII 读取显示乱码。改法：明确编码和空终止。这是好意见。\n- truck_name: truckName@2492，品牌另在@2364。遗漏：品牌和型号拼接规则、编码、最大长度未定义；truck_name 字段契约可能需要“品牌+型号”，但方案只给两个偏移，未给拼接口径。迁移后显示只有型号或品牌重复。可提。\n- REVID校验：材料说“启动校验偏移40的 revision、52/56 的 telemetry 版本，不符则拒读降级”。但高风险说 tools/telemetry_reader.py:42-43 城市偏移错位。如果加校验，需要先知道共享内存版本字段的偏移。方案没有说明这些偏移是相对于 MMF 头，且如果插件未加载，头不存在。D视角说 telemetry_server.py:22-34 仅在首次 open_mmf，游戏重启后缓存句柄陈旧。REVID 校验若只在首次打开时做，重启后不会重做。这是遗漏。可提：校验时机未绑定句柄重建，D视角的 P0 陈旧句柄风险仍在；迁移后游戏重启，REVID 校验通过的是旧映射，数据冻结但 online 仍 true。改法：每次重建句柄时校验，并用 sdkActive/time 判活。材料 D 有建议，但问题2的 REVID 方案本身遗漏。好。\n- REVID 校验“不符则拒读降级”可能把“插件未加载”误判为版本不符并永久拒读；启动顺序为游戏->8890，若 8890 先启动，插件尚未加载，读到0，拒读后不重试，UI 永久 fallback 直到重启服务。具体反例：VBS 自启 8890 早于游戏，读 revision=0，判不符，拒读；游戏启动后服务不重试，迁移后遥测全0。改法：区分“未加载”与“版本不符”，未加载时重试而非拒读。这是关键。材料 D 说服务可先于游戏启动（懒加载）但 UI 全 fallback；REVID 校验若在启动时拒读会加剧。可提。\n\n15. 18字段清单本身：材料列了18个字段，数一下：speed_kmh, rpm, gear, fuel_pct, fuel_l, damage_pct, odometer_km, trip_distance_km, nav_remaining_km, nav_eta_min, speed_limit, destination_city, current_city, truck_name, lights_on, handbrake, retarder_level, throttle_pct =18。好。\n\n16. 字段契约 src/telemetry_schema.py 18字段 verified=False 4个：fuel_pct / trip_distance_km / current_city / lights_on。但视角A指出 damage_pct、speed_limit等也需实测。C视角逐字段验证包括 damage/throttle/speed_limit/gear/handbrake/retarder。材料说只有4个 unverified，但实际 A 说 damage/trip/lights/current_city 口径需实测；C 又列更多。这里可能有矛盾：verified 标志只4个 false，但多个单位待实测（speed *3.6, fuel_pct, damage, trip, nav_remaining scale, lights, retarder, throttle）。如果 schema 只标4个未核实，迁移门槛",
+          "content_empty": true,
+          "tokens": 9430,
+          "credit": 0.84,
+          "credit_raw": null,
+          "suspicious": [],
+          "unflagged_hypothesis": [
+            "- rpm: engineRpm@952",
+            "例如：若游戏更新只改 telemetry 版本而不改 PLUGIN_REVID，单校验 REVID 会漏检",
+            "15. 18字段清单本身：材料列了18个字段，数一下：speed_kmh, rpm, gear, fuel_pct, fuel_l, damage_pct, o"
+          ]
+        },
+        "架构规范评审": {
+          "ok": true,
+          "sec": 66.3,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "## 结论\n\nREVID 校验的思路成立，但 18 字段方案整体处于“约 1/3 字段口径未闭环”状态：换算式可自洽的约 10 个，另有 7–8 个字段只写了“待实测/待定”而没有可执行的派生规则或数据来源。其中 current_city 替代方案不闭环（缺城市库这一关键依赖，且未进工作量清单），属于影响迁移实施的实际遗漏，而非仅是实测问题。以下逐条。\n\n## 意见\n\n1. **current_city 替代方案不可执行（致命遗漏）** — 视角 A 给出“坐标+城市库反查兜底”（二.视角A），但：① 城市库的数据来源、格式、精度要求材料未载明（材料不足：城市库来源）；② 视角 B 的改造清单（二.视角B）中没有反查模块及工作量项，工作量估算（“数天工程”）因此不完整；③ QA 的替代口径是“改标起点”（二.视角C），与架构师的“坐标反查”是两个互斥方案，材料未收口选哪个。三处不一致，实施前必须先定案。\n\n2. **trip_distance_km 派生式未定义** — 材料写“已行驶需派生，语义待定”（二.视角A），但没给派生式（应为 plannedDistance − routeDistance？），且两源单位不同（@104 名含\"Km\"、@1060 为 m），未写单位统一步骤。该字段本就是 verified=False，属实施阻塞项而非实测项（一.1、二.视角A）。\n\n3. **nav_remaining_km 的 scale@700 处理悬空** — “需 /1000（或受 scale@700 影响）”（二.视角A）是未决分支，两分支输出差异会直接超过 QA 的 1km 误差门槛（二.视角C）。方案应写明默认按哪条走、如何判定 scale 是否生效。\n\n4. **retarder_level 换算公式缺失** — 只写“0 基待实测”（二.视角A）。若 retarderBrake@112 是 0–1 归一值，需乘 retarderStepCount@80；若是档位值则直接取整。两条路径换算式完全不同，材料未写判定依据，QA 用例“0–8 边界”（二.视角C）也无法覆盖换算错误场景。\n\n5. **lights_on 布尔化规则未定义** — 三个非布尔回调值（二.视角A）如何合成一个布尔（近光 or 远光 or 组合？阈值？）未写口径。QA 的“近光/远光/关 1s 内 0/1”（二.视角C）隐含单一路径，但没规定是哪一路，测过也可能与 dashboard.html 显示语义不符。\n\n6. **gear 的空挡/离合态口径缺失** — 只写“倒挡为负”（二.视角A），N 挡、换挡瞬间 gear 值如何显示未定义；这在轮询 500ms 步进下（二.视角C体感风险）会频繁被采样到。\n\n7. **throttle_pct 的 user/game 二选一未定** — “需 *100（有效值 gameThrottle@976）”（二.视角A）给出两源但未定口径。巡航巡航时两者差异显著，QA 用例“满油门=100”（二.视角C）无法区分选错源的问题。\n\n8. **truck_name 拼接规则未定** — truckName@2492 与品牌@2364 两个源（二.视角A），契约只有一个 truck_name 字段（一.1），拼接与否未写。\n\n9. **REVID 校验方案本身基本成立，但有三处缺口**：① 只在启动时校验（二.视角A），运行中插件/DLL 更换不会触发，应与 sdkActive/time 判活（三.2）联动定义运行期失效行为；② 校验不符时“拒读降级”后 UI 侧表现未定义（fallback 字段级 or 整包 offline？与视角 D 加固建议“字段级 try/except+fallback”粒度不一致，二.视角D）；③ 当前实际安装 DLL 的 REVID 实测值未载明（材料不足：现网 REVID 实测），若非 12 则全部偏移表作废，应列为迁移前置检查项。\n\n10. **城市偏移纠错未进实施清单的显式条目** — 偏移错位（telemetry_reader.py:42-43，2620 实为 cargo）已被识别（二.视角A），但视角 B 的改造清单只写“补 18 字段偏移”，未单列“修正现有错位”，存在按旧偏移扩展而沿用错误的风险。收口步骤 2（三）虽提到“修城市偏移”，但两处清单应对齐。\n\n11. **8890 输出契约未定义** — 视角 B 只写“输出全字段+fallback+online”（二.视角B），未定义 JSON 字段名是否沿用 18 字段契约、单位以谁为准。而 src/telemetry_schema.py 同时是“字段契约”（一.1）和“待冻结的 dash 构建链一部分”（一.2、二.视角B）——冻结与契约演进矛盾，契约归属（冻结件 vs 活文档）需在迁移前定案，否则双跑比对（三.1）没有比对基准。\n\n12. **damage_pct 语义基准缺失** — 取 max 的聚合口径待实测（二.视角A），但原 SimHub damage_pct 的语义（聚合损伤百分比）材料未载明（材料不足：SimHub damage_pct 原口径），双跑比对时无基准可比，该字段只能靠 QA 撞车用例近似验证。\n\n13. **speed 符号口径未定** — speed@948 为有符号值（倒车为负），speed_kmh 契约是否保留符号未写；小项，但影响 dashboard 显示与比对。\n\n## 总评\n\n第 1、2、3、9 条为实施阻塞级，需在双跑期开始前定案；第 4–8、11–13 条为口径文档补全项，可在实测阶段闭环；第 10 条为清单对齐问题。收口判断“偏移/量纲错误排第一风险”成立，但低估了 current_city 城市库这一外部数据依赖——它不是实测问题，是缺失的工程项。",
+          "content_empty": false,
+          "tokens": 7077,
+          "credit": 3.17,
+          "credit_raw": null,
+          "suspicious": []
+        },
+        "新人可用性": {
+          "ok": false,
+          "err": "HTTP 500 {\"error\":{\"code\":\"workbuddy_upstream\",\"message\":\"上游返回 500：上游返回 500：the model provider is temporarily unavailable, please retry later or switch to another model\",\"type\":\"proxy_error\",\"upstream_code\":11134}}",
+          "sec": 0,
+          "err_type": "http_500"
+        }
+      },
+      "cross": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 63.6,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "## 终裁结论\n\n本轮 **13 条成立、5 条不成立、7 条未决**。双方在全部 13 条核心意见上已无实质分歧；不成立项均为首轮中未标注的量化推演或定级，已在交锋中撤回；未决项为需人工拍板的选型与前置实测。\n\n## ① 确认成立（13 条）\n\n1. **current_city 替代方案不闭环**：城市库来源未载、未进工作量清单、两方案互斥未收口，属缺失工程项，阻塞级（二.视角A、二.视角B、二.视角C）。\n2. **trip_distance_km 派生式与单位统一缺失**：成立，降为前置口径项（二.视角A、二.视角C）。\n3. **nav_remaining_km 的 scale@700 分支未定案**：成立，量化论据撤回后核心维持（二.视角A）。\n4. **retarder_level 换算公式缺失、判定依据未写**：成立，“0–1 归一”分支可能性下调（二.视角A、二.视角C）。\n5. **lights_on 布尔化合成规则未定义**：成立（二.视角A、二.视角C）。\n6. **gear 空挡/换挡口径缺失**：成立，采样频率量化撤回（二.视角A、二.视角C）。\n7. **throttle_pct 的 user/game 双源未定**：成立，巡航差异量化撤回（二.视角A）。\n8. **truck_name 拼接规则未定**：成立，单字段契约对双源（一.1、二.视角A）。\n9. **REVID 校验三缺口**：仅启动期校验、降级粒度不一致、现网实测未载，成立；第③点维持为条件性前置检查项而非事实断言（二.视角A、二.视角D、三）。\n10. **城市偏移纠错未在改造清单单列**：成立，定级为风险表述而非既成事实（二.视角A、二.视角B、三）。\n11. **8890 输出契约未定义、schema 冻结与契约归属矛盾**：成立，阻塞级，双跑比对缺基准（一.1、一.2、二.视角B、三）。\n12. **damage_pct 缺 SimHub 原语义基准**：成立，双跑无基准可比（一.1、二.视角A）。\n13. **speed_kmh 符号口径契约未写**：成立，仅剩契约缺口本身（一.1、二.视角A）。\n\n## ② 确认不成立（5 条，均为首轮论据或定级）\n\n1. 第 2 条“实施阻塞级”定级——不成立，降为前置口径项（材料不足：dashboard 字段消费清单）。\n2. “scale 分支差异会超 1km 门槛”量化论据——不成立，scale@700 语义材料未载（二.视角A）。\n3. “巡航时 user/game 差异显著”量化论据——不成立，无材料实测支撑（二.视角A）。\n4. “speed@948 有符号、倒车为负”论据——不成立，属材料未载的外部知识（材料不足：speed 符号实测）。\n5. “换挡瞬间被频繁采样到”频率量化——不成立，依赖未标注的换挡时长假设（二.视角C）。\n\n## ③ 仍未决（需人拍板，7 条）\n\n1. current_city 选“坐标+城市库反查”还是“改标起点”（二.视角A 与二.视角C 互斥）。\n2. nav_remaining_km 默认按 /1000 直取还是受 scale@700 影响，及判定方式（二.视角A）。\n3. lights_on 以近光/远光/组合哪一路为口径，并与 dashboard 显示语义对齐（二.视角A、二.视角C）。\n4. throttle_pct 取 userThrottle@960 还是 gameThrottle@976（二.视角A）。\n5. trip_distance_km 的“已行驶”语义与派生式、plannedDistance@104 单位确认（二.视角A、二.视角C）。\n6. telemetry_schema.py 归属：冻结兼容分支还是活契约文档（一.2、二.视角B）。\n7. 现网 DLL REVID 实测与 18 字段偏移表有效性——双跑期开始前的前置检查（二.视角A；材料不足：现网 REVID 实测值）。\n\n**终裁说明**：阻塞级名单收敛为第 1、9、11 三条（见【你对对方的判定】总评回应，双方一致）；第 2、3 及其余成立项为双跑期前的前置口径定案项，不构成架构级障碍——收口判断（三）“是实测和工程问题而非架构级障碍”据此成立，但须以未决 7 项在双跑期开始前拍板为前提。",
+          "content_empty": false,
+          "tokens": 10403,
+          "credit": 3.87,
+          "credit_raw": null
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 28.8,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "本轮 9 条成立、1 条不成立、3 条未决。\n\n① 确认成立\n1. 字段偏移表缺类型、基址与编码，按二·A“字段名@偏移”实施会重蹈错位。\n2. damage_pct 的 *100 仅在二·C 出现，二·A 只写“0-1，取 max”，按 A 表实施会输出 0-1。\n3. trip_distance_km 二·A 自认“语义待定”且未给单位统一/派生式，二·C 的 5km 对照无法执行。\n4. throttle_pct 二·A 公式写 userThrottle@960 又括注“有效值 gameThrottle@976”，双源口径未定。\n6. 二·A 高风险只给 cityDst@2748，未给 citySrc 正确偏移，current_city 起点值仍可能读错。\n8. lights_on 二·A 仅列 beamLow/parking/dashboard，二·C 却要求近光/远光/关，清单与验证项不闭环。\n9. 二·A 的 cityDst/citySrc 为 char[64] 未定义编码与空终止，非 ASCII 城市名有乱码风险。\n10. 二·A 的 fuel@1000/fuelCapacity@704 未写除零/异常值处理，属防御细节而非迁移级。\n13. 一.1 字段契约与二·A 的 speed@948 未写符号口径，倒挡/负速度显示规则缺失。\n\n② 确认不成立\n11. 二·A 已写“0 基待实测”、二·C 已列“0-8 边界”，retarder_level 不属于被遗漏项。\n\n③ 仍未决\n5. current_city 二·A“坐标+城市库反查”与二·C“改标起点”未定，且材料不足：城市库数据源/精度，需人拍板。\n7. REVID 不符时二·A“整体拒读降级”与二·D“字段级 fallback”粒度冲突，选哪种需人拍板。\n12. truck_name 一.1 为单字段，二·A 给 truckName@2492 与品牌@2364，拼接/单字段口径需人拍板。",
+          "content_empty": false,
+          "tokens": 16703,
+          "credit": 1.15,
+          "credit_raw": null
+        }
+      },
+      "cross_rounds": [
+        {
+          "round": 1,
+          "kind": "质询",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 21.0,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "# 对反方首轮意见的判定\n\n**先说结论**：反方整体方向成立——确实从材料中挖出了多处单位、口径、校验层面的遗漏，且大多有文本锚点。但存在三类问题：①部分意见把“材料已标注待实测”的风险当作“未被识别的遗漏”，构成重复计数；②个别意见偏离了材料明确写出的内容（如 throttle 源已选定）；③结构上先给了结论句“反方整体成立”，再逐条展开，最后却未收口，中途还出现大段自我推演未归入编号，形式不整。以下逐条判定。\n\n**逐条判定**（按其论述主题归组）：\n\n1. **成立**：偏移表缺类型、基址、编码信息。材料全篇只给“字段名@偏移”，未标明 float/int/bool/char[64] 的读取类型与所属结构基址（二·A；一·仍依赖2）。结合材料自认的 cityDst/citySrc 错位前科（二·A 高风险项），该遗漏确属迁移实施级风险。\n2. **成立**：damage_pct 换算缺失 *100。视角 A 字段方案只写“0-1，取 max 待实测”，*100 仅出现在视角 C 的验证描述中；按 A 表实施会输出 0-1 而非百分比（二·A vs 二·C，锚点明确）。\n3. **成立**：trip_distance_km 缺派生公式与单位统一。材料写\"plannedDistanceKm@104 / routeDistance@1060 m\"且自认“语义待定”（二·A），plannedDistanceKm 单位未标，直接相减量纲风险真实存在，与 C 的验收标准（跑 5km 对照 Odometer 增量）也无法闭环（二·C）。\n4. **部分成立**：throttle 双偏移矛盾。反方称“未指定优先级”不准确——材料写 userThrottle@960“需*100（有效值 gameThrottle@976）”，字面上已指明有效值是 gameThrottle，方向是明确的；但方案公式仍写 userThrottle，两处确有实施歧义，且 schema 未落定用哪个。判部分成立：歧义真实，但“未指定”的表述过重（二·A）。\n5. **部分成立**：current_city 替代方案。反方指出“citySrc 当当前城市会跨城显示错误”成立，且材料自己给了两个出口（改标“起点”或坐标反查，二·C）。但反方未指出的更深缺口是：坐标反查所需的城市库数据来源材料完全未提——反方只说“未定义数据来源”，点到即止，未推进到“材料不足：缺城市库数据源与反查精度定义”。方向对，深度不足。\n6. **部分成立**：citySrc@3004 正确偏移未闭环。材料高风险项只修正了 cityDst（2620→2748），citySrc@3004 是否实测核实确实未载明。但需注意：材料用词是“cityDst/citySrc 偏移错位”，暗示 citySrc 也在错位之列却未给正确值——反方抓住此点成立，但其表述“方案修正了 cityDst”是推断，材料未明说 reader 侧修正方案已实施。判定：缺口真实，反方对“已修正部分”的描述超出材料。\n7. **部分成立**：REVID 校验三连击（时机/误判/降级粒度）。其中“校验若只在启动做一次，则游戏重启后不重校验”与材料 D 视角 P0（句柄陈旧）确为同一问题的两个面，反方将其与 REVID 绑定是有效叠加（二·A、二·D）。“8890 先于游戏启动读到 0 判为版本不符后永久拒读”的推演：材料明确写了启动顺序“缺一即显 0”和“服务可先于游戏启动（懒加载）”（二·D），推演有依据，成立。“拒读降级与字段级 fallback 冲突”一条：材料 A 写“拒读降级”、D 写“字段级 try/except+fallback”，两者确实是未调和的两套粒度，成立。综合判：成立（推演部分反方未标注为假设，程序上扣分，实质成立）。\n8. **部分成立**：lights_on 缺远光偏移。“仅列 low/parking/dashboard，远光未覆盖”属实（二·A），但 C 视角验证项明确要求测“近光/远光/关”（二·C），说明远光在验证面内、仅字段面缺偏移——反方未指出这个“验证要求与字段清单不闭环”的矛盾，只说“缺远光”，判部分成立。“仪表灯当大灯”的 OR 反例是假设推演且未标注，但逻辑自洽。\n9. **成立**：cityDst/truckName 字符串编码未定义。材料全篇未提编码（二·A），char[64] 非 ASCII 城市名（Malmö 类）乱码风险是实施级真实缺口，反方举例恰当。\n10. **部分成立**：fuel_pct 除零/同量纲。除零风险成立但属防御性细节；fuel 与 fuelCapacity 同为升量纲在材料中未明说属实，但反方将其抬为“迁移后显示 NaN/Inf”的确定后果，属未标注的假设推演，强度略超材料支撑。\n11. **不成立**：retarder 0 基与 stepCount=0。材料 A 明确写“0 基待实测”、C 明确写“逐档±，0-8 边界正确”为必测项（二·A、二·C），该风险已被识别并纳入门槛，不构成“未被识别的遗漏”。反方自己也承认“材料已标待实测，不算遗漏？”却仍列入，属自我否定的凑数条目。\n12. **部分成立**：truck_name 拼接口径未定义。品牌@2364 与 truckName@2492 两偏移并存但契约口径未写拼接规则，成立（二·A）；但“显示只有型号或品牌重复”是未标注的推演。\n13. **不成立（程序性）**：整段“需要找错误或遗漏。可能的问题：……”至第 16 点的 lengthy 自我梳理（约两千字）未编号、未按“先结论后理由”格式输出，违反评审格式要求；且其中“是否够影响迁移”“需要挑关键”“可能太细”等犹豫语混入正文，不是可交付的评审意见。若这段被视为草稿，则正式意见仅覆盖其中一部分，完整性存疑。\n14. **不成立**：verified=False 仅 4 个与实测清单的矛盾——反方在第 16 点提出此点后**未写完即中断**（“如果 schema 只标4个未核实，迁移门槛”句子戛然而止）。该矛盾本身在材料中真实存在（一·仍依赖1 标 4 个 unverified，但二·C 要求实测 damage/throttle/speed_limit/retarder 等更多字段，二·A 又称“单位量纲多个待实测”），是全场最有价值的挑刺点之一，但反方提出未完成，无法按完整意见采信。\n15. **部分成立**：nav_remaining 的 scale@700 未决分支与无导航态口径。材料确写“/1000（或受 scale@700 影响）”自留未决（二·A），成立；“无导航时 routeDistance 为 0/无效”是合理推演但未标注假设。\n\n**总体意见**：反方在实质层面命中了材料中约 7 个真实缺口（类型/基址缺失、damage 缺*100、trip 派生无公式、REVID 校验时机与启动竞态、字符串编码、lights 与验证清单不闭环、verified 标志与实测面矛盾），质量不低；但存在自认“已标待实测”仍凑数（第 11 条）、推演未标注假设（第 8、10、12、15 条）、以及第 14 条关键矛盾提出后中断未完成的三类瑕疵。程序合规上，大段未编号草稿混入正文（第 13 点）不符合“先结论后理由、逐条编号”的评审格式，建议反方在后续轮次将中断的 verified 标志矛盾补完，并剔除与材料已识别风险重复的条目。",
+              "content_empty": false,
+              "tokens": 11250,
+              "credit": 1.86,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 22.1,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "**逐条判断**\n\n1. **成立。** 二·视角A 要\"坐标+城市库\"、二·视角B 改造清单无任何反查模块与工时项、二·视角C 又给\"改标起点/坐标推算\"两选项，三处互斥且未收口；城市库来源/格式/精度材料确未载（材料不足：城市库来源）。工作量\"数天工程\"因此不完整。\n\n2. **部分成立。** \"语义待定\"、verified=False 属实（一.1、二·视角A）；但\"应为 plannedDistance−routeDistance\"是意见自拟候选，材料未给任何派生式；\"阻塞项而非实测项\"还取决于 dashboard 是否消费该字段（材料不足：dashboard 字段消费清单），不能仅凭 verified=False 判定阻塞级。\n\n3. **部分成立。** \"（或受 scale@700 影响）\"分支悬空属实（二·视角A）；但\"差异会超过 1km 门槛\"（二·视角C）无材料依据——scale@700 语义与量纲材料未载（材料不足：scale@700 语义），该量化属推演（虚构假设，仅示意）。\n\n4. **部分成立。** 换算公式缺失属实（二·视角A 仅\"0 基待实测\"）；但\"0–1 归一需乘 stepCount\"与材料\"0 基\"措辞相悖，\"0 基\"更指向档位计数值，意见把自设分支当成了并列路径（虚构假设，仅示意）。\n\n5. **成立。** 三路灯光信号（二·视角A）未给合成规则；QA 只测\"近光/远光/关\"（二·视角C），parking/dashboard 两路覆盖不到，dashboard 灯态显示语义亦无锚点（材料不足：dashboard 灯态显示字段）。\n\n6. **成立。** 材料仅\"倒挡为负\"（二·视角A），N 挡、换挡瞬态值未定义；\"频繁被采样\"的量化依赖换挡时长，材料未给（虚构假设，仅示意）。\n\n7. **部分成立。** user/game 双源未定口径、QA\"满油门=100\"（二·视角C）无法区分源选择，均属实；\"巡航时差异显著\"无材料实测支撑（材料不足：两源差异实测）。\n\n8. **成立。** truckName@2492 与品牌@2364 两源（二·视角A）、契约仅一个 truck_name（一.1），拼接规则确未写；影响限于显示文案，标为小项恰当。\n\n9. **成立。** ①\"启动校验\"（二·视角A）未与运行期判活（三.2）联动；②\"拒读降级\"（二·视角A）与字段级 fallback（二·视角D）粒度冲突；③现网 DLL REVID 实测值未载（材料不足：现网 REVID 实测），\"非 12 则偏移表作废\"是合理推断但仍属假设（虚构假设，仅示意）。\n\n10. **部分成立。** 二·视角B 清单只写\"补 18 字段偏移\"，未单列修正 42-43 错位（二·视角A），清单确实不对齐；但三·收口步骤2 已写\"修城市偏移\"，\"按旧偏移扩展\"属风险推演而非既成事实（虚构假设，仅示意）。\n\n11. **成立。** 8890 仅\"全字段+fallback+online\"（二·视角B），字段名/单位未定义；telemetry_schema.py 同时被列为契约（一.1）与待冻结构建链（一.2、二·视角B），归属矛盾会抽空双跑比对基准（三.1）。\n\n12. **成立。** 聚合\"取 max 待实测\"（二·视角A），而 SimHub 原 damage_pct 口径材料确未载（材料不足：SimHub damage_pct 原口径），双跑比对（三.1）无同基准可比。\n\n13. **部分成立。** 契约未写 speed 符号属实（二·视角A 仅\"*3.6\"）；\"speed@948 为有符号、倒车为负\"是意见引入的外部事实，材料未载（材料不足：speed 符号性实测），不能作为判断依据。\n\n**总评：部分成立。** 第 1、5、6、8、9、11、12 条成立；第 2、3、4、7、10、13 条含材料未载的量化或分支假设，只能算部分成立；\"阻塞级\"名单里 2、3 两条定级偏重。其核心增量——current_city 的城市库是缺失工程项而非实测项——成立，且确实被四视角共同低估。",
+              "content_empty": false,
+              "tokens": 9344,
+              "credit": 0.78,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 2,
+          "kind": "回应",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 47.7,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 结论\n\n对方 13 条判定总体公允。其中判“成立”的 7 条（1、5、6、8、9、11、12）无异议；判“部分成立”的 6 条（2、3、4、7、10、13）中，凡属我未标注假设的量化推演（3、7、13），直接接受；第 2 条接受定级下调；第 4、9、10 条核心判定接受，但对对方引用我原文时的轻微误读作一处澄清，不影响其判定主旨。逐条回应如下。\n\n## 逐条回应\n\n1. **接受。** 对方完全认可，无补充。\n2. **部分接受。** ①“派生式系我自拟候选”——接受，但这恰证明材料未给派生式，对方亦认“材料未给任何派生式”，核心无分歧；②“阻塞级”定级——接受对方依据（材料不足：dashboard 字段消费清单），第 2 条从“实施阻塞级”降为“口径补全项，若经查实被 dashboard 消费则升为阻塞”。总评“2、3 两条定级偏重”据此接受。\n3. **接受。** “差异会超过 1km 门槛”确系量化推演且未标注假设——scale@700 语义材料未载（材料不足：scale@700 语义），该量化撤回。“未决分支需定案”核心对方亦认成立，维持。\n4. **部分接受。** 接受对方指出的倾向判断：“0 基”措辞更指向档位计数值，我给出的“0–1 归一”分支可能性据此下调。但核心意见是“换算公式缺失、判定依据材料未写”，对方已认“换算公式缺失属实”，核心维持。\n5. **接受。** 无异议。\n6. **接受。** 对方标注“频繁被采样的量化依赖换挡时长”属实，该频率量化系推演；口径缺失核心双方一致。\n7. **接受。** “巡航时差异显著”为示例性推演，无材料实测支撑（材料不足：两源差异实测），撤回该量化；双源口径未定的核心对方认成立，维持。\n8. **接受。** 无异议。\n9. **部分接受。** 三处缺口对方全部认成立，核心无分歧。仅作一处澄清：我第 9③ 原文为条件句“**若**非 12 则全部偏移表作废，应列为迁移前置检查项”，本身就是条件推演而非事实断言，与对方“合理推断”的定性一致；将其标为“虚构假设”略重，但不动摇判定，接受。\n10. **部分接受。** “清单不对齐”对方认成立，核心维持。仅澄清一处引用偏差：我原文写的是“**存在**按旧偏移扩展而沿用错误**的风险**”，本身就是风险表述而非既成事实断言，与对方“属风险推演而非既成事实”的结论一致，非实质分歧。\n11. **接受。** 无异议。\n12. **接受。** 无异议。\n13. **接受。** “speed@948 为有符号、倒车为负”系我引入的外部知识，材料确实未载，按规则不得作为判断依据，该论据撤回（材料不足：speed 符号性实测）。“契约未写符号口径”核心对方认成立，维持。\n\n## 总评回应\n\n对方总评“部分成立、阻塞级名单中 2、3 定级偏重”——接受。经本轮修正，我方阻塞级名单调整为：第 1（current_city 替代方案不闭环）、9（REVID 校验三缺口）、11（8890 输出契约未定）三条；第 2、3 降为“双跑期开始前需定案的前置口径项”。对方确认的核心增量（城市库是缺失工程项而非实测项）无需再辩，双方一致。",
+              "content_empty": false,
+              "tokens": 10687,
+              "credit": 3.41,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 24.3,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "逐条回应：\n\n1. 接受：二·A 仅给“字段名@偏移”，一.1 契约列 18 字段；缺 float/int/char 类型、基址与编码，成立。\n2. 接受：二·A 只写“0-1，取 max 待实测”，*100 仅在二·C；按 A 表实施会输出 0-1，成立。\n3. 接受：二·A 自认“语义待定”，二·C 又要求跑 5km 对照 Odometer 增量；缺派生公式与单位统一，成立。\n4. 部分接受：接受“未指定”表述过重；但二·A 原文“userThrottle@960…（有效值 gameThrottle@976）”与公式仍写 userThrottle，歧义保留。\n5. 部分接受：接受未写成“材料不足：缺城市库数据源与精度”；首轮锚二·A“坐标+城市库反查兜底”、二·C 两出口，不新增。\n6. 部分接受：接受“已修正 cityDst”超出材料；二·A 高风险只给 2748 为 cityDst，未给 citySrc 正确值，缺口保留。\n7. 接受：二·A“启动校验/拒读降级”与二·D“字段级 try/except+fallback”确为两套粒度；推演未标注部分接受程序扣分。\n8. 部分接受：接受“仅说缺远光”未点出二·A 字段清单与二·C 验证项不闭环；仪表灯 OR 反例属未标注推演。\n9. 接受：二·A 的 cityDst/citySrc 为 char[64] 却未提编码，非 ASCII 城市名乱码风险成立。\n10. 部分接受：接受“NaN/Inf”后果过强；二·A 公式 fuel@1000/fuelCapacity@704 的除零边界仍属防御细节，不抬为迁移级。\n11. 接受：二·A“0 基待实测”、二·C“0-8 边界”已识别，首轮该条应剔除。\n12. 部分接受：接受“品牌重复/仅型号”是未标注推演；核心拼接口径缺锚二·A（truckName@2492、品牌@2364）与一.1（单字段 truck_name）。\n13. 接受（程序性，不涉材料锚点）：首轮未编号草稿混入正文，违反逐条编号格式，无异议。\n14. 部分接受：接受“未写完，不能按完整意见采信”；该矛盾首轮第 16 点已锚一.1（仅 4 个 unverified）与二·C（实测清单更多），不补新意见。\n15. 部分接受：接受无导航态是未标注推演；scale 分支锚二·A“或受 scale@700 影响”。\n\n以上不新增首轮之外意见。",
+              "content_empty": false,
+              "tokens": 17399,
+              "credit": 1.1,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 3,
+          "kind": "终裁",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 63.6,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 终裁结论\n\n本轮 **13 条成立、5 条不成立、7 条未决**。双方在全部 13 条核心意见上已无实质分歧；不成立项均为首轮中未标注的量化推演或定级，已在交锋中撤回；未决项为需人工拍板的选型与前置实测。\n\n## ① 确认成立（13 条）\n\n1. **current_city 替代方案不闭环**：城市库来源未载、未进工作量清单、两方案互斥未收口，属缺失工程项，阻塞级（二.视角A、二.视角B、二.视角C）。\n2. **trip_distance_km 派生式与单位统一缺失**：成立，降为前置口径项（二.视角A、二.视角C）。\n3. **nav_remaining_km 的 scale@700 分支未定案**：成立，量化论据撤回后核心维持（二.视角A）。\n4. **retarder_level 换算公式缺失、判定依据未写**：成立，“0–1 归一”分支可能性下调（二.视角A、二.视角C）。\n5. **lights_on 布尔化合成规则未定义**：成立（二.视角A、二.视角C）。\n6. **gear 空挡/换挡口径缺失**：成立，采样频率量化撤回（二.视角A、二.视角C）。\n7. **throttle_pct 的 user/game 双源未定**：成立，巡航差异量化撤回（二.视角A）。\n8. **truck_name 拼接规则未定**：成立，单字段契约对双源（一.1、二.视角A）。\n9. **REVID 校验三缺口**：仅启动期校验、降级粒度不一致、现网实测未载，成立；第③点维持为条件性前置检查项而非事实断言（二.视角A、二.视角D、三）。\n10. **城市偏移纠错未在改造清单单列**：成立，定级为风险表述而非既成事实（二.视角A、二.视角B、三）。\n11. **8890 输出契约未定义、schema 冻结与契约归属矛盾**：成立，阻塞级，双跑比对缺基准（一.1、一.2、二.视角B、三）。\n12. **damage_pct 缺 SimHub 原语义基准**：成立，双跑无基准可比（一.1、二.视角A）。\n13. **speed_kmh 符号口径契约未写**：成立，仅剩契约缺口本身（一.1、二.视角A）。\n\n## ② 确认不成立（5 条，均为首轮论据或定级）\n\n1. 第 2 条“实施阻塞级”定级——不成立，降为前置口径项（材料不足：dashboard 字段消费清单）。\n2. “scale 分支差异会超 1km 门槛”量化论据——不成立，scale@700 语义材料未载（二.视角A）。\n3. “巡航时 user/game 差异显著”量化论据——不成立，无材料实测支撑（二.视角A）。\n4. “speed@948 有符号、倒车为负”论据——不成立，属材料未载的外部知识（材料不足：speed 符号实测）。\n5. “换挡瞬间被频繁采样到”频率量化——不成立，依赖未标注的换挡时长假设（二.视角C）。\n\n## ③ 仍未决（需人拍板，7 条）\n\n1. current_city 选“坐标+城市库反查”还是“改标起点”（二.视角A 与二.视角C 互斥）。\n2. nav_remaining_km 默认按 /1000 直取还是受 scale@700 影响，及判定方式（二.视角A）。\n3. lights_on 以近光/远光/组合哪一路为口径，并与 dashboard 显示语义对齐（二.视角A、二.视角C）。\n4. throttle_pct 取 userThrottle@960 还是 gameThrottle@976（二.视角A）。\n5. trip_distance_km 的“已行驶”语义与派生式、plannedDistance@104 单位确认（二.视角A、二.视角C）。\n6. telemetry_schema.py 归属：冻结兼容分支还是活契约文档（一.2、二.视角B）。\n7. 现网 DLL REVID 实测与 18 字段偏移表有效性——双跑期开始前的前置检查（二.视角A；材料不足：现网 REVID 实测值）。\n\n**终裁说明**：阻塞级名单收敛为第 1、9、11 三条（见【你对对方的判定】总评回应，双方一致）；第 2、3 及其余成立项为双跑期前的前置口径定案项，不构成架构级障碍——收口判断（三）“是实测和工程问题而非架构级障碍”据此成立，但须以未决 7 项在双跑期开始前拍板为前提。",
+              "content_empty": false,
+              "tokens": 10403,
+              "credit": 3.87,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 28.8,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "本轮 9 条成立、1 条不成立、3 条未决。\n\n① 确认成立\n1. 字段偏移表缺类型、基址与编码，按二·A“字段名@偏移”实施会重蹈错位。\n2. damage_pct 的 *100 仅在二·C 出现，二·A 只写“0-1，取 max”，按 A 表实施会输出 0-1。\n3. trip_distance_km 二·A 自认“语义待定”且未给单位统一/派生式，二·C 的 5km 对照无法执行。\n4. throttle_pct 二·A 公式写 userThrottle@960 又括注“有效值 gameThrottle@976”，双源口径未定。\n6. 二·A 高风险只给 cityDst@2748，未给 citySrc 正确偏移，current_city 起点值仍可能读错。\n8. lights_on 二·A 仅列 beamLow/parking/dashboard，二·C 却要求近光/远光/关，清单与验证项不闭环。\n9. 二·A 的 cityDst/citySrc 为 char[64] 未定义编码与空终止，非 ASCII 城市名有乱码风险。\n10. 二·A 的 fuel@1000/fuelCapacity@704 未写除零/异常值处理，属防御细节而非迁移级。\n13. 一.1 字段契约与二·A 的 speed@948 未写符号口径，倒挡/负速度显示规则缺失。\n\n② 确认不成立\n11. 二·A 已写“0 基待实测”、二·C 已列“0-8 边界”，retarder_level 不属于被遗漏项。\n\n③ 仍未决\n5. current_city 二·A“坐标+城市库反查”与二·C“改标起点”未定，且材料不足：城市库数据源/精度，需人拍板。\n7. REVID 不符时二·A“整体拒读降级”与二·D“字段级 fallback”粒度冲突，选哪种需人拍板。\n12. truck_name 一.1 为单字段，二·A 给 truckName@2492 与品牌@2364，拼接/单字段口径需人拍板。",
+              "content_empty": false,
+              "tokens": 16703,
+              "credit": 1.15,
+              "credit_raw": null
+            }
+          }
+        }
+      ]
+    },
+    "q3": {
+      "question": "current_city 替代方案整体是否可接受，包括 SDK 无直接字段时坐标+城市库反查兜底，以及城际任务 MMF 仅有 citySrc/Dst 时改标为起点或按坐标推算？",
+      "roles": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 15.4,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "## 结论\n方向可接受，但方案不完整：坐标反查兜底只有一句话意向、无任何设计要素；“改标起点”是语义降级而非等价替代，材料未处理契约/展示层的配套改动。属“条件可接受”，当前定义不足以进入实施。\n\n## 理由\n\n1. **坐标+城市库反查方案无设计定义，无法评审可行性**（对应 2.视角A、2.视角C）\n   材料只写“需坐标+城市库反查兜底”，但城市库来源与格式、反查算法（最近邻半径/阈值）、城际长距离中段无城市时的归属规则、反查频率与开销，全部未载明。材料不足：城市库来源、匹配算法与阈值、无匹配时的返回值定义。\n\n2. **“改标起点”是语义变更，配套改动未列入清单**（对应 2.视角B 改造清单、2.视角C）\n   current_city 若展示为任务起点（citySrc），语义从“当前所在城市”变为“任务起点城市”，需同步改 src/telemetry_schema.py 契约说明、dashboard.html 展示文案，并保留 verified=False 或新增质量标记字段区分“实测值/反查值/兜底值”。视角B 的改造清单未包含这些项，工作量估算（天级补 18 字段偏移与量纲）隐含按“直接读偏移”计价，current_city 的反查实现（含城市库构建）成本被漏估。\n\n3. **双跑期比对对该字段无定义**（对应 三.调度方收口路径第 1 步）\n   “逐字段比对 CU 帧与 MMF”对 current_city 不成立——MMF 无此字段，可比对的只有“反查结果 vs SimHub current_city”。材料未说明该字段的比对口径与通过标准。材料不足：current_city 双跑比对口径。\n\n4. **验收标准缺失**（对应 2.视角C 逐字段验证）\n   其余 17 字段均有量化验证方法（如 nav_km 误差≤1km），current_city 仅写“改标起点或按坐标推算”，无验收判据（反查准确率、城际边界判定正确性等）。若采纳反查兜底，须补：城市内/城际/跨城瞬间的实测用例与通过阈值。\n\n5. **优先级链未定义，两方案被并列为“或”而非分层**（对应 2.视角A ❌标注、2.视角C）\n   建议明确降级链：SDK 无直接字段 → 坐标反查（主路径）→ citySrc 兜底（标注“起点”）。当前材料将“改标起点”与“坐标推算”并列可选，实施时会产生两种不同语义并存、无版本区分的风险；这应作为该字段口径决策项在上线门槛前收口（与“4 个 unverified 字段有结论”门槛挂钩，见 2.视角C 上线门槛）。\n\n6. **一项被低估的关联风险**：citySrc@3004 与 cityDst@2748 的偏移本身仍在待修范围（视角A 指出 telemetry_reader.py:42-43 错位），起点/终点字段尚未可信前，以 citySrc 做兜底的前提不成立。兜底方案的可用性依赖偏移修复先行，材料未声明此依赖顺序。",
+          "content_empty": false,
+          "tokens": 4635,
+          "credit": 1.06,
+          "credit_raw": null,
+          "suspicious": []
+        },
+        "新人可用性": {
+          "ok": true,
+          "sec": 34.0,
+          "model": "hy4-flash-free",
+          "finish": "stop",
+          "text": "1. 结论【一/仍依赖SimHub-1；二/视角A】：从流程文档看，暂不能判定“整体可接受”，只能读成待实测兜底方案。  \n理由：材料把 current_city 列为 verified=False，且写明 SDK 无直接字段、需坐标+城市库反查兜底。  \n材料不足：<城市库覆盖范围、反查精度、判定通过阈值>。\n\n2. 结论【二/视角A；三】：替代方向能读懂，但角色边界不清，容易误解为架构师方案已定案。  \n理由：二给出替代方向，三又声明“供评审参考，不视为定论”，接手者看不出谁负责确认城市库与坐标口径。  \n材料不足：<反查方案负责人、数据来源、冻结版本>。\n\n3. 结论【二/视角A；二/视角C】：citySrc/Dst 与 current_city 的语义并列出现，接手者容易把起点误当当前城市。  \n理由：材料已说明 citySrc 是任务起点、cityDst 是目的地；城际任务又建议“改标起点”或“按坐标推算”。  \n材料不足：<字段命名映射、界面展示文案、场景示例>。\n\n4. 结论【二/视角C】：“改标为起点”和“按坐标推算”并列，会让流程执行者不知道默认选哪个。  \n理由：材料没有给出选择条件：何种任务用起点、何种位置用坐标、两者冲突如何处理。  \n材料不足：<分支规则、冲突优先级、用户确认机制>。\n\n5. 结论【二/视角C；三】：上线门槛能提示不能裸上线，但不足以单独验收 current_city。  \n理由：材料只要求“4个未核实字段有结论”和逐字段实测，没有列 current_city 的具体场景与通过标准。  \n材料不足：<城际任务、边界城市、重启后、坐标无效等验收用例和误差要求>。\n\n6. 结论【二/视角D；三】：不要把 current_city 方案误读成已纳入运维可观测闭环。  \n理由：运维侧新增 /health 探测列的是端口和服务，未列字段级基线或 current_city 反查状态。  \n材料不足：<字段状态监控项、fallback 记录方式、告警责任人>。\n\n7. 结论【四】：评审问题本身可理解，但“整体可接受”缺一个明确的决策输出格式。  \n理由：问题3同时问技术方案和展示语义，材料没有规定评审后要产出“接受/拒绝/待补充”的模板。  \n材料不足：<评审结论模板、签字角色、记录位置>。",
+          "content_empty": false,
+          "tokens": 7068,
+          "credit": 0,
+          "credit_raw": 0.32,
+          "suspicious": []
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 41.5,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "除标注“虚构假设，仅示意”的条外，以下均为材料内事实评审。\n\n1. 结论：整体不能判定“可接受”，只能判定“可降级展示”。理由：2.A 明确 current_city 为 SDK 无字段且“❌需替代方案”，2.C 只给“改标起点或坐标推算”二选一，未给城市库、坐标偏移、匹配半径和验收标准。材料不足：城市库来源/覆盖、坐标字段偏移、精度门槛。\n\n2. 结论：把 citySrc 直接填 current_city 是最危险的翻车写法。理由：2.A 说明 citySrc@3004 是任务起点，驶离起点后仍显示起点；只有 UI 文案明确“任务起点”且不再消费 current_city 才可接受。反例：接单柏林→慕尼黑，途中仍显示柏林（虚构假设，仅示意）。\n\n3. 结论：坐标反查作为“兜底”缺少可验收定义，不能作为上线依据。理由：2.A 只写“需坐标+城市库反查兜底”，2.B 改造清单未列该工作量；材料未载明坐标来源、城市库规模、匹配半径/滞回。材料不足：反查精度、性能、地图mod/DLC覆盖。\n\n4. 结论：双跑期用 SimHub CU 帧比对 current_city 会循环自证。理由：1.1 标注 current_city verified=False，2.C/3③ 也称 4 个未核实字段没基线；拿未核实值做真值无法发现同错。改法：current_city 用游戏内任务/Route Advisor/截图人工标注作真值，不并入 CU 帧逐字段比对。\n\n5. 结论：跨城/服务区/边界抖动未纳入验收，是可见边界翻车点。理由：2.C 只要求城际任务 MMF 仅有 citySrc/Dst 时改标或推算，未定义城界、服务区、车库、高速的显示；500ms 轮询会放大跳变（2.C/2.D）。改法：门槛加入出发、途中、跨城、服务区、重启后场景，允许 unknown。\n\n6. 结论：若未绑定 online/sdkActive/time，current_city 会长期显示旧城市。理由：2.D P0 指出游戏重启后缓存句柄可返回陈旧数据；坐标反查沿用旧坐标即输出旧城市。改法：current_city 必须随 online:false 或 time 停滞降级 unknown，不得沿用最后值。\n\n7. 结论：反查性能/阻塞未评估，可能拖慢现有轮询。理由：2.B 要求 map.js 与 bridge 共用一次 500ms 轮询以避免双份请求，但未说明城市反查频率、缓存或耗时。反例：每次轮询同步查城市库导致 bridge fetch 超时（虚构假设，仅示意）。改法：门槛加反查耗时/缓存命中指标。\n\n8. 结论：上线门槛“4 个 unverified 字段有结论”太弱，允许“改标起点”蒙混过关。理由：2.C 的上线门槛只要求有结论，未规定 current_city 必须当前城市或必须改文案；同一字段时而起点时而当前城市，用户无法理解。改法：二选一验收：仅“任务起点”且改 UI 文案，或当前城市且反查达精度/覆盖门槛；不得混用。\n\n9. 结论：2.A“无不可逾越缺口”与 current_city“❌需替代方案”自相矛盾，风险被收口低估。理由：2.A 称大体可替代但 current_city 需替代方案；3 的风险排序①只归偏移/量纲，未单列城市语义/城市库风险。改法：将 current_city 从字段偏移风险中拆出单列。\n\n10. 结论：替代方案缺少 fallback 顺序，失败时容易回退到“起点冒充当前城市”。理由：2.A/2.C 未说明反查失败、坐标越界、城市库未覆盖时显示什么；若回退 citySrc 则语义错误延续。改法：失败显示 unknown 或明确“任务起点”，文案与 current_city 区分。",
+          "content_empty": false,
+          "tokens": 9074,
+          "credit": 0.9,
+          "credit_raw": null,
+          "suspicious": [],
+          "unflagged_hypothesis": []
+        }
+      },
+      "cross": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 47.9,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "## 终裁结论\n\n本轮 **9 条成立、3 条不成立、2 条未决**。对核心问题的终裁答复：current_city 替代方案**方向条件性可接受，当前定义不足以进入实施**——“坐标反查”只有意向无设计，“改标起点”是语义降级需配套质量标记，口径需人拍板。\n\n### ① 确认成立（9 条）\n\n1. 坐标+城市库反查仅有“需替代方案”一句意向，城市库来源、匹配算法与阈值、无匹配返回值、验收判据全部缺失，无法评审可行性。（2.视角A、2.视角C）\n2. “改标起点”是语义降级而非等价替代，直接填 citySrc 到 current_city 语义错误成立，需保留 verified=False 或新增质量标记区分实测/反查/兜底值。（1.仍依赖SimHub部分第1条、2.视角A citySrc@3004、2.视角C）\n3. 视角B 改造清单未列城市库构建、反查匹配与频率缓存等工作量，天级估算按“直接读偏移”计价，成本漏估成立。（2.视角B）\n4. current_city 双跑比对口径未定义；CU 帧该字段本身 verified=False，不能作验收真值。（1.仍依赖SimHub第1条、三.建议路径第1步）\n5. current_city 无量化验收标准（准确率阈值、城界/服务区/车库边缘用例、反查频率与缓存），其余 17 字段均有对照方法，唯此字段缺失。（2.视角C逐字段验证）\n6. “改标起点或坐标推算”的并列“或”结构导致两种语义可能并存，无降级链与版本区分，属材料原文结构的直接逻辑后果。（2.视角C）\n7. 上线门槛“4 个 unverified 字段有结论”不约束结论质量，无法阻止以“改标起点”蒙混过关，current_city 口径须在门槛前单独收口。（2.视角C上线门槛）\n8. 反查失败、坐标越界、城市库未覆盖时的显示口径未定义；默认回退 citySrc 会延续第 2 条语义错误。（2.视角A、2.视角C）\n9. citySrc/cityDst 偏移错位未修（telemetry_reader.py:42-43），兜底可用性依赖偏移修复先行，依赖顺序未声明；另 online:false 时 current_city 不得沿用最后值，作为落地约束保留。（2.视角A高风险、2.视角D加固建议）\n\n### ② 确认不成立（3 条）\n\n1. “坐标链路缺失/坐标来源未载明”不成立——一.1 已载明 map.js 经 8890 取 SCS 坐标且真机验证 marker，被材料原文推翻。（一.已完全脱离SimHub第1条）\n2. “视角A 自相矛盾”定性不成立——“需替代方案”不等于不可逾越，措辞自洽，仅风险排序遗漏问题保留（并入①第9条处理）。（2.视角A、三.风险排序）\n3. “online:false 判活是材料缺口”定性不成立——2.视角D 加固建议已含“sdkActive=false/时间停滞即 online:false”。（2.视角D）\n\n### ③ 仍未决（需人拍板，2 条）\n\n1. current_city 最终口径三选一：坐标反查为主路径 / 改标“起点” / 双语义并存加质量标记，需产品层拍板。（2.视角A、2.视角C）\n2. 城市库的来源与构建成本（自建/复用/放弃反查仅保留兜底）是否纳入本期范围，材料完全未载明，需人决策后工作量估算才能成立。（2.视角A、2.视角B）",
+          "content_empty": false,
+          "tokens": 8273,
+          "credit": 3.07,
+          "credit_raw": null
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 45.3,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "本轮 10 条成立、1 条不成立、1 条未决。\n\n**确认成立**\n1. 2.A/2.C 未给城市库、匹配半径与精度/覆盖门槛，不能据此判定 current_city 替代方案整体可接受。（2.A、2.C）\n2. citySrc@3004 仅任务起点，直接填入 current_city 会产生驶离后仍显示起点的语义错误。（2.A）\n3. 坐标反查兜底在 2.B 改造清单中无工作量，且无精度/性能/地图 mod 覆盖验收，不能作为上线依据。（2.A、2.B、2.C）\n4. 双跑期以 verified=False 的 CU 帧比对 current_city 会循环自证，不能作验收真值。（1.1、3）\n5. 2.C 未定义城界/服务区/车库/高速显示，500ms 轮询会放大跳变，需允许 unknown。（2.C、2.D）\n6. current_city 必须随 online:false 或 time 停滞降级，不得沿用最后值；2.D 未明写此约束。（2.D）\n7. 反查频率、缓存、耗时未载明，存在拖慢 map.js/bridge 共用 500ms 轮询的风险。（2.B）\n8. 上线门槛“4 个 unverified 字段有结论”不约束结论质量，可被“改标起点”蒙混。（2.C）\n9. 3 的风险排序①只归偏移/量纲，未单列城市语义/城市库风险。（3）\n10. 2.A/2.C 未定义反查失败、坐标越界、城市库未覆盖时显示口径，回退 citySrc 会延续语义错误。（2.A、2.C）\n\n**确认不成立**\n11. “2.A 无不可逾越缺口与 current_city 需替代方案自相矛盾”的表述不成立；2.A“需替代方案”与“非不可逾越”可自洽。（2.A）\n\n**仍未决**\n12. current_city 最终采用“仅标任务起点”还是“坐标反查当前城市”需人拍板，整体可接受性取决于此选择。（2.A、2.C）",
+          "content_empty": false,
+          "tokens": 12335,
+          "credit": 1.14,
+          "credit_raw": null
+        }
+      },
+      "cross_rounds": [
+        {
+          "round": 1,
+          "kind": "质询",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 38.5,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "**对反方 10 条意见的质询结论**\n\n1. **部分成立**（锚点：2.A、2.C、一.1）。“缺城市库来源/覆盖、匹配半径、验收标准”属实（2.A 仅一句“坐标+城市库反查兜底”，无任何实现定义）。但“坐标来源/坐标字段偏移”缺失不成立：一.1 已载明 map.js 经 8890 拿到 SCS SDK 坐标且真机验证（marker 51.57%/48.70%），坐标链路有基线。结论“只能判可降级展示”过强——材料未给 current_city 的验收定义，无法反推它必须降级，只能说验收标准未定义。\n\n2. **成立**（锚点：2.A、2.C）。citySrc@3004 明确为任务起点（2.A），直接填入 current_city 语义错误；2.C 的“改标起点”正是此约束的体现。反例标注虚构，逻辑与材料一致。\n\n3. **部分成立**（锚点：2.B、2.A、一.1）。2.B 改造清单确实未列坐标反查/城市库的工作项，属清单遗漏，成立。但“坐标来源未载明”不成立（一.1 已有坐标链路），见第 1 条。城市库规模、半径/滞回缺失属实。\n\n4. **成立**（锚点：1.1、3）。current_city 标注 verified=False（1.1），收口路径第 1 步“逐字段比对 CU 帧与 MMF”（3）对 current_city 而言是拿未核实值当真值，无法发现同错。该字段需独立真值来源（游戏内人工标注），意见成立。可补一点：双跑比对仍有“发现分歧”价值，但不能作为验收依据——这不削弱其结论。\n\n5. **成立**（锚点：2.C）。逐字段验证仅覆盖“城际任务改标或推算”一种情形，未定义城界、服务区、车库场景的显示口径；500ms 轮询步进已被 2.C/2.D 自认。验收场景缺口属实。\n\n6. **部分成立**（锚点：2.D）。陈旧句柄风险属实（P0），但材料加固建议已含“sdkActive=false/time 停滞即 online:false”（2.D），该机制若落地已覆盖 current_city 陈旧问题。意见属对既有加固项的字段级细化，非材料缺口；“必须随 online:false 降级”作为落地约束可以采纳，定性为“缺失”不准确。\n\n7. **成立**（锚点：2.B）。2.B 明确要求 map.js 与 bridge 共用一次 500ms 轮询以免双份请求，说明调度方关心轮询开销，但全材料无反查频率、缓存、耗时评估。缺口属实；反例标注虚构合规。\n\n8. **成立**（锚点：2.C）。上线门槛原文仅“4 个 unverified 字段有结论”，“有结论”不约束结论质量，确实允许“改标起点”蒙混。二选一验收（起点文案 or 当前城市达标）是结构性合理收口。\n\n9. **部分成立**（锚点：2.A、3）。“自相矛盾”不成立：2.A 结论“无不可逾越缺口”与 current_city“需替代方案”在措辞上自洽——需替代方案意味着存在替代路径，非不可逾越，不构成逻辑矛盾。但“收口风险排序未单列城市语义/城市库风险”成立：3 的排序①仅归偏移/量纲，而 current_city 的问题性质（无源字段、需外部数据）与偏移错误不同类，应单列。\n\n10. **成立**（锚点：2.A、2.C）。全材料未定义反查失败、坐标越界、城市库未覆盖时的显示口径，若默认回退 citySrc 则延续第 2 条的语义错误。fallback 顺序缺失属实。\n\n**汇总**：成立 6 条（2/4/5/7/8/10），部分成立 4 条（1/3/6/9）。反方的核心有效点集中在：验收标准缺失（1/3/8）、真值来源自证（4）、场景与 fallback 未定义（5/10）；其失准点集中在把已载明的坐标链路（一.1）误判为缺失（1/3），以及把既有加固项（2.D）误判为缺口（6）。",
+              "content_empty": false,
+              "tokens": 6598,
+              "credit": 2.37,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 12.3,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "## 对另一方首轮意见的逐条判断\n\n1. **成立**。材料对坐标反查只有“需坐标+城市库反查兜底”一句，城市库来源、匹配算法、无匹配返回值确实未载明（锚点：2.视角A current_city 条目）。反查频率与开销也未见于 2.视角B 改造清单，属可核实的缺口。\n\n2. **成立（限缩）**。2.视角B 改造清单只列 dashboard.html 加 data-field 锚点，未列 current_city 文案与质量标记；工作量按“补偏移与单位”计天级，城市库构建成本确被漏估（锚点：2.视角B、2.视角C）。但 telemetry_schema.py 对 APK 是零运行时依赖（2.视角B 构建链去向），该处改动属文档一致性，不构成运行时配套缺失。\n\n3. **成立**。调度方路径第 1 步写“逐字段比对 CU 帧与 MMF”，而 MMF 无 current_city 字段（锚点：三.建议路径1、2.视角A ❌标注），比对口径与通过标准材料确实未给。\n\n4. **成立**。2.视角C 对其余字段均给量化判据（nav 误差≤1km/2min 等），current_city 仅有“改标起点或按坐标推算”，无反查准确率或城际边界用例（锚点：2.视角C 逐字段验证）。\n\n5. **部分成立**。材料确将两方案并列于 2.视角A 与 2.视角C，未定义降级链与版本区分，此点成立；但“实施时会产生两种语义并存”是材料未载明的推演（虚构假设，仅示意）。“挂上线门槛”有依据，current_city 属 4 个 verified=False 之一（锚点：一.1、2.视角C 上线门槛）。\n\n6. **成立**。2.视角A 明确 telemetry_reader.py:42-43 的 cityDst/citySrc 偏移错位，起点字段本身不可信；材料全文未声明“先修偏移、后做兜底”的依赖顺序（锚点：2.视角A 高风险、三.建议路径2）。",
+              "content_empty": false,
+              "tokens": 5882,
+              "credit": 0.37,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 2,
+          "kind": "回应",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 16.3,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 对对方判定的逐条回应\n\n**1. 接受。** 对方判定与我的意见一致，锚点无误（2.视角A current_city 条目仅一句意向）。\n\n**2. 部分接受。** 接受限缩部分：telemetry_schema.py 对 APK 确为零运行时依赖（2.视角B 构建链去向），我首轮写的是“契约说明”改动，本意即为文档一致性，对方限缩与我的原意不冲突，采纳其更精确的定性。但限缩不影响意见核心——dashboard.html 展示文案属运行时改动、质量标记字段缺失、工作量漏估，对方均已判成立，维持原意见。\n\n**3. 接受。** 对方判定与我首轮第 3 条完全一致，无分歧。\n\n**4. 接受。** 对方判定与我首轮第 4 条完全一致，无分歧。\n\n**5. 部分接受。** 接受“两种语义并存”是对材料的推演而非材料载明事实的指正——措辞上我应标注为风险推演。但反驳其“虚构假设”的定性强度：2.视角C 原文为“改标‘起点’**或**按坐标推算”，二选一的“或”字结构是材料原文，“实施时两种语义可能并存”是该结构的直接逻辑后果，不是外加假设；对方也认可降级链与版本区分缺失成立。“挂上线门槛”对方已认可，无争议。\n\n**6. 接受。** 对方判定与我首轮第 6 条完全一致：偏移错位（2.视角A 高风险）与依赖顺序未声明均属实，无分歧。\n\n## 小结\n\n6 条中：接受 4 条（1/3/4/6），部分接受 2 条（2/5），无反驳项。两处部分接受均属定性精度问题（schema.py 的依赖属性、“语义并存”的推演标注），不改变首轮任何意见的成立性结论。",
+              "content_empty": false,
+              "tokens": 6606,
+              "credit": 1.71,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 19.0,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "以下仅逐条回应对方判定，不新增首轮之外意见。\n\n1. **部分接受**。接受一.1已载明map.js经8890取SCS坐标且有真机marker，撤回“坐标链路缺失”。但2.A仅“坐标+城市库反查兜底”、2.C未给城市库/匹配半径/验收；对方将“坐标字段偏移”误读为marker链路，原意指反查所需坐标字段/精度未载明。结论修正为“验收未定义，不能判定可接受”，不坚持“必须降级”。\n\n2. **接受**。2.A明确citySrc@3004为任务起点，2.C“改标起点”即此约束；直接填入current_city语义错误成立。\n\n3. **部分接受**。撤回“坐标来源未载明”（一.1有坐标链路）；但2.B改造清单未列城市库/反查工作量，2.A未给匹配半径/滞回/覆盖，故仍不能作为上线验收依据。\n\n4. **接受**。1.1标current_city verified=False，3建议路径第1步仍用CU帧比对，属拿未核实值作真值；对方补充“有发现分歧价值”不改变其不能作验收依据。\n\n5. **接受**。2.C逐字段验证仅覆盖“城际任务改标或推算”，未定义城界/服务区/车库显示；2.C/2.D自认500ms步进。\n\n6. **部分接受**。接受2.D加固建议已含“sdkActive=false/time停滞即online:false”，撤回“材料缺口”定性；但2.D未写明current_city在online:false时不得沿用最后值，作为落地约束保留。\n\n7. **接受**。2.B要求map.js与bridge共用一次500ms轮询，全材料未载反查频率/缓存/耗时；缺口属实。\n\n8. **接受**。2.C上线门槛仅“4个unverified字段有结论”，“有结论”不约束结论质量，确可允许“改标起点”蒙混；二选一验收是收口。\n\n9. **部分接受**。撤回“自相矛盾”表述：2.A“需替代方案”不等于不可逾越，措辞自洽；但3风险排序①仅归偏移/量纲，未单列城市语义/城市库风险仍成立。\n\n10. **接受**。2.A/2.C未定义反查失败、坐标越界、城市库未覆盖时显示口径；默认回退citySrc会延续第2条语义错误。",
+              "content_empty": false,
+              "tokens": 9172,
+              "credit": 0.53,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 3,
+          "kind": "终裁",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 47.9,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 终裁结论\n\n本轮 **9 条成立、3 条不成立、2 条未决**。对核心问题的终裁答复：current_city 替代方案**方向条件性可接受，当前定义不足以进入实施**——“坐标反查”只有意向无设计，“改标起点”是语义降级需配套质量标记，口径需人拍板。\n\n### ① 确认成立（9 条）\n\n1. 坐标+城市库反查仅有“需替代方案”一句意向，城市库来源、匹配算法与阈值、无匹配返回值、验收判据全部缺失，无法评审可行性。（2.视角A、2.视角C）\n2. “改标起点”是语义降级而非等价替代，直接填 citySrc 到 current_city 语义错误成立，需保留 verified=False 或新增质量标记区分实测/反查/兜底值。（1.仍依赖SimHub部分第1条、2.视角A citySrc@3004、2.视角C）\n3. 视角B 改造清单未列城市库构建、反查匹配与频率缓存等工作量，天级估算按“直接读偏移”计价，成本漏估成立。（2.视角B）\n4. current_city 双跑比对口径未定义；CU 帧该字段本身 verified=False，不能作验收真值。（1.仍依赖SimHub第1条、三.建议路径第1步）\n5. current_city 无量化验收标准（准确率阈值、城界/服务区/车库边缘用例、反查频率与缓存），其余 17 字段均有对照方法，唯此字段缺失。（2.视角C逐字段验证）\n6. “改标起点或坐标推算”的并列“或”结构导致两种语义可能并存，无降级链与版本区分，属材料原文结构的直接逻辑后果。（2.视角C）\n7. 上线门槛“4 个 unverified 字段有结论”不约束结论质量，无法阻止以“改标起点”蒙混过关，current_city 口径须在门槛前单独收口。（2.视角C上线门槛）\n8. 反查失败、坐标越界、城市库未覆盖时的显示口径未定义；默认回退 citySrc 会延续第 2 条语义错误。（2.视角A、2.视角C）\n9. citySrc/cityDst 偏移错位未修（telemetry_reader.py:42-43），兜底可用性依赖偏移修复先行，依赖顺序未声明；另 online:false 时 current_city 不得沿用最后值，作为落地约束保留。（2.视角A高风险、2.视角D加固建议）\n\n### ② 确认不成立（3 条）\n\n1. “坐标链路缺失/坐标来源未载明”不成立——一.1 已载明 map.js 经 8890 取 SCS 坐标且真机验证 marker，被材料原文推翻。（一.已完全脱离SimHub第1条）\n2. “视角A 自相矛盾”定性不成立——“需替代方案”不等于不可逾越，措辞自洽，仅风险排序遗漏问题保留（并入①第9条处理）。（2.视角A、三.风险排序）\n3. “online:false 判活是材料缺口”定性不成立——2.视角D 加固建议已含“sdkActive=false/时间停滞即 online:false”。（2.视角D）\n\n### ③ 仍未决（需人拍板，2 条）\n\n1. current_city 最终口径三选一：坐标反查为主路径 / 改标“起点” / 双语义并存加质量标记，需产品层拍板。（2.视角A、2.视角C）\n2. 城市库的来源与构建成本（自建/复用/放弃反查仅保留兜底）是否纳入本期范围，材料完全未载明，需人决策后工作量估算才能成立。（2.视角A、2.视角B）",
+              "content_empty": false,
+              "tokens": 8273,
+              "credit": 3.07,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 45.3,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "本轮 10 条成立、1 条不成立、1 条未决。\n\n**确认成立**\n1. 2.A/2.C 未给城市库、匹配半径与精度/覆盖门槛，不能据此判定 current_city 替代方案整体可接受。（2.A、2.C）\n2. citySrc@3004 仅任务起点，直接填入 current_city 会产生驶离后仍显示起点的语义错误。（2.A）\n3. 坐标反查兜底在 2.B 改造清单中无工作量，且无精度/性能/地图 mod 覆盖验收，不能作为上线依据。（2.A、2.B、2.C）\n4. 双跑期以 verified=False 的 CU 帧比对 current_city 会循环自证，不能作验收真值。（1.1、3）\n5. 2.C 未定义城界/服务区/车库/高速显示，500ms 轮询会放大跳变，需允许 unknown。（2.C、2.D）\n6. current_city 必须随 online:false 或 time 停滞降级，不得沿用最后值；2.D 未明写此约束。（2.D）\n7. 反查频率、缓存、耗时未载明，存在拖慢 map.js/bridge 共用 500ms 轮询的风险。（2.B）\n8. 上线门槛“4 个 unverified 字段有结论”不约束结论质量，可被“改标起点”蒙混。（2.C）\n9. 3 的风险排序①只归偏移/量纲，未单列城市语义/城市库风险。（3）\n10. 2.A/2.C 未定义反查失败、坐标越界、城市库未覆盖时显示口径，回退 citySrc 会延续语义错误。（2.A、2.C）\n\n**确认不成立**\n11. “2.A 无不可逾越缺口与 current_city 需替代方案自相矛盾”的表述不成立；2.A“需替代方案”与“非不可逾越”可自洽。（2.A）\n\n**仍未决**\n12. current_city 最终采用“仅标任务起点”还是“坐标反查当前城市”需人拍板，整体可接受性取决于此选择。（2.A、2.C）",
+              "content_empty": false,
+              "tokens": 12335,
+              "credit": 1.14,
+              "credit_raw": null
+            }
+          }
+        }
+      ]
+    },
+    "q4": {
+      "question": "双跑期、灰度、下线 8889 的迁移路径是否安全可控？",
+      "roles": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 27.9,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "## 结论\n迁移路径“双跑→灰度→下线”方向正确、总体可控，但存在**步骤顺序缺陷、退出判据缺失、下线清单不闭环**三类结构性问题，当前版本不足以称为“安全可控”。\n\n## 具体意见\n\n**1. 【顺序缺陷】双跑期先于偏移修复，比对基线不可信（§二视角A、§三）**\n收口路径为：1 双跑比对 → 2 修城市偏移/REVID/句柄。但视角A已核实 telemetry_reader.py:42-43 城市偏移错位、damage/lights 口径未定。用已知错误的读取端去和 CU 帧比对，第一步产出的比对数据无效。应调整为：先修偏移+REVID 校验+句柄重建，再进入双跑。\n\n**2. 【顺序缺陷】探针改造排在切换之后，双跑期缺少验证工具（§二视角B/C、§三）**\n改造清单中“探针改 HTTP”在步骤 3（切数据源同时），但上线门槛要求“新探针实测”。双跑期恰恰最需要独立于 bridge.js 的字段级观测工具。探针 HTTP 化应提前到双跑期开始前，作为比对工具而非迁移产物。\n\n**3. 【判据缺失】“逐字段比对”无通过标准（§三、§二视角C）**\n视角C给了部分字段的实测容差（误差≤1km/2min 等），但双跑期的整体退出条件未定义：比对时长、采样场景覆盖、多少字段达标可切、未达标字段（如 current_city 语义待定）如何处置。材料不足：双跑期退出判据与观察期时长。\n\n**4. 【机制缺失】灰度“先按键、后遥测”表述与现状矛盾（§二视角D、§一）**\n按键链路已完全脱离 SimHub（仅 Interception 重启验证待办），“灰度先按键”作为迁移步骤含义不明。且灰度切换机制未定义：是 feature flag、配置切换还是手工替换 bridge.js？切换开关的粒度与操作方式。材料不足：灰度切换的具体实现机制。\n\n**5. 【回滚不闭环】回滚依赖项本身未验证（§二视角C）**\n回滚方案 = 恢复 bridge.js 8889 WS + 重部署 dash，但：① 改造清单中 CU 解析代码将被删除，回滚意味着保留旧版 APK/代码，材料仅提“保留成品 v0.2.5”；② “APK 同签名覆盖安装”列为必测项尚未通过——回滚通道依赖一个未验证的操作。回滚演练在门槛中是手工演练，是否验证了“从切换后状态回退”的全链路，材料不足：回滚演练的具体验收标准。\n\n**6. 【下线清单不闭环】隐藏依赖未纳入下线步骤（§二视角B、§二视角D）**\n已列出的 8889 残留点：probe.html:36,128、serve_app.ps1:22、tests/test_core.mjs、README.md:51、握手串中的 DashTemplates 路径。迁移步骤第 5 步“确认无 8889 依赖后关自启卸载”没有对应的逐项清理/废弃清单，“确认”方式未定义。下线应附检查表并逐一销项。\n\n**7. 【环境前置】双跑期开始前需先解决守护冲突（§二视角D）**\nguard 与 VBS 双启抢端口、MediaMTX 的 SRT 8890/UDP 与新遥测端口同号混淆——这些是双跑期 immediately 会遇到的排障噪声。迁移步骤未包含“关闭 guard、关 SRT/MoQ 端口”等环境整备动作，应作为步骤 0。\n\n**8. 【无自动降级】切换后失败仅能手工回滚（§二视角C/D）**\n切换后 8890 异常时 UI 显示 fallback（缺一显 0），没有“自动回退读 8889”的软降级设计；双跑期 SimHub 仍在，技术上具备双源热备条件，方案未利用。是否需要自动降级应明确决策并写入方案，而非留空。\n\n## 总评\n路径骨架成立（第 3、5 点的保留回退物、双跑不卸载思路正确），但按当前步骤顺序执行会产出无效比对数据（第 1 点），且“何时算迁移完成”无判据（第 3、6 点）。修正顺序、补齐判据与下线检查表后可达到安全可控。",
+          "content_empty": false,
+          "tokens": 5180,
+          "credit": 1.89,
+          "credit_raw": null,
+          "suspicious": []
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 33.1,
+          "model": "deepseek-v4.1-flash",
+          "finish": "length",
+          "text": "结论：迁移方向可行，但当前路径不够安全可控；可见缺口集中在灰度对象、比对基准、下线门槛和回滚演练。\n\n**材料内可见事实**\n1. 结论：灰度“先按键、后遥测”验证不到下线8889的主风险。理由：材料称按键链路已脱离SimHub，先切它不会覆盖bridge.js/probe/protocol.js等8889消费者；反例：按键通过但遥测切换后探针仍连8889。改法：灰度单元按8889消费者清单划分并逐项留证据。（三；视角D）\n2. 结论：双跑期只比对CU帧与MMF会漏“同错”。理由：材料称多个单位量纲待实测，CU与MMF不是独立基准；反例：speed_limit两边都按错量纲仍一致。改法：比对基准加入游戏内路牌/仪表读数。（视角A；视角C；三）\n3. 结论：“确认无8889依赖”范围过宽且未闭环。理由：隐藏依赖仍列bridge.js、probe.html、serve_app.ps1、protocol.js、DashTemplates/README；反例：运行时切完但探针/部署文档仍连8889，卸载后误报。改法：按清单逐项标注运行时/测试/文档并签字关闭。（视角B；三）\n4. 结论：上线门槛未纳入P0端口冲突。理由：运维称SRT 8890/UDP、MoQ 8893/UDP与HTTP同号仅“建议关闭”，迁移门槛未列；反例：8890 HTTP正常但UDP同号占用导致排障误判、切换拖延。改法：把端口冲突关闭/核验列为下线前置门槛。（视角D；三）\n5. 结论：30min长稳+一次回滚演练不足以覆盖P0游戏重启冻结。理由：运维称仅在首次打开MMF，游戏crash/重启后缓存句柄返回陈旧数据；反例：演练不重启游戏则通过，上线后首崩即冻结。改法：长稳和回滚演练必须含游戏重启、锁屏恢复、MMF句柄重建观察。（视角C；视角D；三）\n6. 结论：启动顺序和在线判定没有成为下线门槛。理由：QA称游戏->8890->8894->WebView缺一即显0，运维称服务可先于游戏启动但UI全fallback；反例：关SimHub自启后重启平板，8890未起，UI全0被误判为迁移成功。改法：门槛固定启动顺序并验证online:false/fallback显示。（视角C；视角D；三）\n7. 结论：允许“测试标注废弃”会掏空8889下线证据。理由：门槛写20+24项测试通过或标注废弃，而protocol.js/test_core约8项随废弃；反例：8项握手/CU/link标废弃后无替代验证即下线。改法：废弃项逐项映射到探针/冒烟或写明“不适用”理由。（视角C；三）\n8. 结论：双跑期未先处理guard/VBS双启抢端口。理由：运维称guard反复拉起且与VBS双启会抢端口，迁移步骤未列先停guard；反例：比对中guard拉起第二个telemetry_server，8890时断时续。改法：双跑期开始前验证单实例并停用冲突拉起。（视角D；三）\n9. 结论：current_city兜底失败没有显示/回退门槛。理由：SDK无字段需坐标+城市库反查，材料未给覆盖边界；反例：城际任务反查失败，UI空值或旧值滞留仍被判通过。改法：门槛要求空值/兜底显示及回退规则实测。（视角A；视角C；三）\n10. 结论：500ms轮询体感风险未量化进门槛。理由：QA称500ms低于CU帧数值变步进，门槛只有30min无陈旧值；反例：换挡/加减速瞬间speed/rpm跳变",
+          "content_empty": false,
+          "tokens": 9420,
+          "credit": 0.95,
+          "credit_raw": null,
+          "suspicious": [],
+          "unflagged_hypothesis": [
+            "反例：换挡/加减速瞬间speed/rpm跳变"
+          ]
+        },
+        "新人可用性": {
+          "ok": true,
+          "sec": 40.2,
+          "model": "hy4-flash-free",
+          "finish": "stop",
+          "text": "1. 结论：按流程表达，只能说材料呈现出“安全可控意图”，不能认定可直接照做。  \n   理由：双跑/灰度/回滚/门槛都有写，但准入准出和责任人分散；材料不足：阶段准入准出与签核人。（对应小节：二·视角C、二·视角D、三）\n\n2. 结论：“双跑期→灰度→下线”的顺序能读懂，但灰度对象易误解。  \n   理由：材料一处说按键已脱离 SimHub，另一处又写“灰度先按键”；材料不足：“按键灰度”的含义。（对应小节：一、二·视角D）\n\n3. 结论：“下线 8889”的边界不清。  \n   理由：隐藏依赖含运行时、测试、探针和文档；材料不足：下线边界（代码库级还是仅服务级）。（对应小节：二·视角B、二·视角D、三）\n\n4. 结论：双跑期的结束条件不清。  \n   理由：材料说逐字段比对 CU 与 MMF，但没写差异阈值或确认人；材料不足：比对判定标准。（对应小节：二·视角D、三）\n\n5. 结论：上线门槛不够像可执行的门禁。  \n   理由：QA列了测试、冒烟、长稳、回滚演练，调度方另列步骤；材料不足：统一清单和顺序。（对应小节：二·视角C、三）\n\n6. 结论：“20+24项测试通过或标注废弃”容易误读。  \n   理由：首次接手者不知道具体清单，也不知道谁可判废弃；材料不足：测试清单和废弃审批。（对应小节：二·视角C、三）\n\n7. 结论：回滚目标不唯一。  \n   理由：QA写保留 v0.2.5，运维写 v0.2.4/2.5；材料不足：默认回滚版本、触发条件、成功标准。（对应小节：二·视角C、二·视角D）\n\n8. 结论：角色定义需要补强。  \n   理由：四视角有角色名，但没写谁执行切换、谁批准下线；材料不足：执行人、审批人、验收人。（对应小节：二、二·视角D、三、四）\n\n9. 结论：下线前加固项是否必做不清。  \n   理由：运维列了健康探测、日志、句柄重建、同号端口处理；材料不足：哪些加固项是硬性前置条件。（对应小节：二·视角D、三）",
+          "content_empty": false,
+          "tokens": 8510,
+          "credit": 0,
+          "credit_raw": 0.42,
+          "suspicious": []
+        }
+      },
+      "cross": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 56.3,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "## 终裁结论\n\n**本轮 14 条成立、3 条不成立、4 条未决。**\n\n---\n\n### ① 确认成立（双方认可或对方已无法反驳）\n\n1. 双跑比对须后置于城市偏移修复与REVID校验之后，否则受影响字段（cityDst/damage/trip/lights/current_city）基线不可信（§三、§二视角A）。\n2. 探针HTTP化应前置为双跑期比对工具，而非迁移末期的改造产物（§二视角B/C、§三）。\n3. 双跑期缺退出判据：时长、采样场景覆盖、字段达标线、未达标字段处置均未定义，材料不足（§三）。\n4. “灰度先按键”与按键链路已完全脱离SimHub的现状矛盾，应改为仅针对遥测灰度并定义切换开关机制（§一、§三）。\n5. 回滚通道依赖尚未通过的“APK同签名覆盖安装”，且回滚演练无验收标准，回滚闭环不成立（§二视角C）。\n6. 下线步骤“确认无8889依赖”无逐项判定口径，serve_app.ps1:22、README:51、probe.html、DashTemplates路径等残留点无销项清单（§二视角B、§三）。\n7. 双跑前应做环境整备——停guard保单实例、处理MediaMTX同号端口——定性为排障整备项而非硬性阻断前置（§二视角D）。\n8. 降级策略（是否自动回退读8889）须作为明确决策写入方案，不得留空（§二视角C/D）。\n9. 上线门槛未覆盖游戏重启/锁屏后MMF句柄重建与陈旧数据检测，P0冻结风险无验证项（§二视角D、§二视角C）。\n10. 上线门槛未含启动顺序缺失（缺一即显0）与online:false的验证项（§二视角C）。\n11. current_city坐标反查无失败兜底显示且不入门槛；材料不足：城市库覆盖率与反查失败率（§二视角A/C）。\n12. 上线门槛缺刷新率/跳变时延等连续性指标，500ms步进与800ms误判仅被识别未设指标（§二视角C）。\n13. MediaMTX SRT 8890/UDP与MoQ 8893/UDP同号端口的核验未入上线门槛与风险排序（§二视角D、§三）。\n14. “20+24项测试通过或标注废弃”无替代映射规则，测试废弃口子未闭环（§二视角C）。\n\n### ② 确认不成立（含被材料原文推翻或已撤回）\n\n1. “双跑第一步产出的比对数据全部无效”不成立——§二视角A仅载明城市偏移错位与四个口径未定字段，已收窄为受影响字段不可信（§二视角A）。\n2. “约8项测试必然全废且无替代验证”不成立——协议层改HTTP已在改造范围，仅保留“废弃映射未闭环”成立（§二视角B/C）。\n3. “环境整备方案缺失”“必须实现自动降级”的强表述不成立——材料已有“保留VBS直启、弃用guard”建议，降级为决策留白而非强制实现（§二视角D）。\n\n### ③ 仍未决（需人拍板）\n\n1. 是否实现8890异常时自动回退读8889的软降级，方案应写明决策与触发条件，取哪边需人定（§二视角C/D）。\n2. current_city不达标时取“改标起点”还是“坐标反查兜底”，需人拍板（§二视角C）。\n3. 双跑期时长、场景覆盖与逐字段容差的具体数值需人定，材料不足（§三）。\n4. 灰度切换机制选型（feature flag/配置项/手工替换bridge.js）需人拍板，材料不足（§三）。\n\n---\n\n**终裁要点**：迁移骨架（双跑不卸载、保留回退物、分步灰度）方向成立；执行前必须先解决①-1/1/2（修复与探针前置）和①-3/4（退出判据与灰度机制），否则双跑期产出无效且“迁移完成”无判定依据。",
+          "content_empty": false,
+          "tokens": 9691,
+          "credit": 3.72,
+          "credit_raw": null
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 61.6,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "结论：本轮 7 条成立、0 条不成立、3 条未决。\n\n① 确认成立\n1. 成立：§三步骤4“灰度先按键”对§二视角B所列 bridge.js、probe.html 等 8889 消费者零覆盖。\n2. 成立（收窄）：§三步骤1双跑比对若不以游戏内读数为基准，§二视角A所列量纲未定字段会漏“同错”。\n3. 成立：§三“确认无 8889 依赖”缺逐项关闭口径，§二视角B已列 serve_app.ps1、README、DashTemplates 等隐藏依赖。\n4. 成立：§二视角D自标 P0 的 8890/8893 端口同号问题，未进入§二视角C上线门槛。\n5. 成立：§二视角D的 MMF 首开缓存 P0，要求长稳/回滚覆盖游戏重启与句柄重建，§二视角C门槛未含；材料不足：回滚演练验收标准。\n6. 成立：§二视角C“缺一即显 0”与§二视角D“UI 全 fallback”要求门槛验证启动顺序和 online:false，§三未列。\n9. 成立：§二视角A的 current_city 需反查，§二视角C仅给方向未给失败兜底门槛；材料不足：城市库覆盖率与反查失败率。\n\n② 确认不成立\n无（无条目被材料原文推翻）。\n\n③ 仍未决\n7. 未决：§二视角C“或标注废弃”是否可接受、废弃项如何映射到探针/冒烟，需人拍板（锚点：§二视角B、§二视角C）。\n8. 未决：§二视角D的 guard/VBS 抢端口应作双跑前硬性整备还是排障项，需人拍板（锚点：§二视角D、§三）。\n10. 未决：§二视角C已识别 500ms 步进/800ms 误判，门槛是否引入刷新率、跳变时延或连续性指标，需人拍板（锚点：§二视角C、§三）。",
+          "content_empty": false,
+          "tokens": 10918,
+          "credit": 0.91,
+          "credit_raw": null
+        }
+      },
+      "cross_rounds": [
+        {
+          "round": 1,
+          "kind": "质询",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 29.4,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "**总判定：10 条中 6 条成立、4 条部分成立，无完全不成立项。核心迁移路径的缺口判断整体有效，但部分条目忽略了材料中已有的处置措施。**\n\n1. **成立**。材料明载按键链路“完全脱离 SimHub”（一、已剥离3），故“先按键”灰度对 8889 消费者（bridge.js:11、protocol.js:12-18、probe.html:36 等，见视角B隐藏依赖清单）零覆盖。迁移步骤（三、收口判断第4步；视角D迁移步骤）未按 8889 消费者组织灰度单元，该缺口属实。\n\n2. **部分成立**。“同错”风险对 4 个 verified=False 字段成立——CU 帧契约本身未经核实（一、仍依赖1），不能当独立基准。但说双跑“会漏”过强：视角C已给出逐字段游戏内造数方案（路牌/仪表/Route Advisor 对照），上线门槛也含“4 个 unverified 字段有结论”。缺口实际在于：材料未规定游戏内实测与 CU/MMF 比对之间的先后或交叉关系，而非完全没有独立基准。改法方向有效，理由表述需修正。\n\n3. **成立**。迁移步骤仅写“确认无 8889 依赖后关自启再卸载”（视角D），而隐藏依赖清单（视角B）明确含 serve_app.ps1:22、README.md:51、DashTemplates 部署路径等非运行时项，材料未给出“无依赖”的判定口径与逐项关闭机制。属实。\n\n4. **成立**。端口同号问题被运维自标 P0（视角D），但视角C上线门槛清单中无任何端口核验项，收口判断风险排序（三）也未列入。建议关闭仅停留在加固建议，未进入下线前置条件。属实。\n\n5. **成立**。P0 数据冻结风险（telemetry_server.py:22-34 仅首次 open_mmf）明确存在，QA 门槛仅“30min 长稳无陈旧值”，未规定长稳窗口内必须包含游戏重启/锁屏/句柄重建事件。不重启的长稳测试对该 P0 无检出力。属实。\n\n6. **成立**。启动顺序“缺一即显 0”（视角C）与服务可先于游戏启动但 UI 全 fallback（视角D）两处事实均在，上线门槛（视角C）无启动顺序与 online:false 显示验证项。属实。\n\n7. **部分成立**。“或标注废弃”的确为下线证据留了口子，风险存在。但“约 8 项握手/CU/link 测试标废弃后无替代验证”是推断——视角B改造清单含“协议层改 HTTP，天级”及 tests/test_core.mjs 在改造范围，若执行改造则测试有去向而非必然全废。缺的是“废弃必须映射替代验证”的规则，不是替代验证必然缺失。\n\n8. **部分成立**。处置方案材料已有：运维加固建议明写“保留 VBS 直启、弃用坐标 guard”（视角D），且收口路径第 2 步含按 sdkActive/time 判活重建句柄。真实缺口是迁移步骤排序中未把“停 guard/验证单实例”列为双跑期前置动作，而非方案缺失。\n\n9. **成立**。current_city 依赖坐标+城市库反查（视角A），QA 仅给“改标起点或按坐标推算”两个方向，未给反查失败的兜底显示规则，上线门槛亦无此项。材料不足：城市库覆盖率与反查失败率数据，无法评估兜底触发频率。要求补门槛的意见成立。\n\n10. **成立**。QA 已识别 500ms 步进与 800ms 回读误判 failed 的体感风险，收口判断⑤也承认“体感下降”，但上线门槛仅“30min 长稳无陈旧值”，无刷新率、跳变时延或数值连续性的可测指标。风险被识别但未进门槛，属实。\n\n**小结**：反方对迁移路径的质询主干成立（灰度划分、比对基准、下线判定口径、P0 场景覆盖四个方向均有材料支撑）；需打折的是第 2、7、8 条中“方案缺失”的表述——材料实际有处置措施，缺的是将其纳入迁移顺序与门槛的闭环机制，质询定性应从“缺失”改为“未闭环”。",
+              "content_empty": false,
+              "tokens": 6005,
+              "credit": 1.99,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 18.7,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "总评：8条无一条完全不成立，但第1、3、5、7、8条有程度或边界夸大，需收窄表述。\n\n1. **部分成立**。§三步骤1先双跑比对、步骤2才修城市偏移/REVID；“全部比对数据无效”过度，仅城市等受影响字段基线不可信（§二视角A）。改法：先修已知错位，或双跑时先排除受影响字段并标注。\n2. **成立**。§三步骤3才“探针改HTTP”，而步骤1双跑期probe.html仍依赖8889（§二视角B隐藏依赖、视角C失效面），上线门槛却要求“新探针实测”。改法：探针HTTP化前置为双跑比对工具。\n3. **部分成立**。§二视角C已有部分字段容差与上线门槛，但§三未定义双跑时长、场景覆盖、多少字段达标及current_city等未达标字段处置；材料不足：双跑期退出判据与观察期时长。改法：补整体退出判据。\n4. **成立**。§一按键链路已完全脱离SimHub，§二视角D仍写“灰度先按键”，语义与现状不符；§三未给灰度开关粒度/操作方式。材料不足：灰度切换机制。改法：改为按键回归验证，灰度仅针对遥测并定义开关。\n5. **部分成立**。§二视角C保留成品v0.2.5可覆盖APK回滚，但“APK同签名覆盖安装”仅列必测未通过，且回滚演练验收标准材料不足。改法：明确旧bridge.js/APK保留与回退验收判据。\n6. **成立**。§二视角B已列probe.html、serve_app.ps1、tests等8889残留点，§三步骤5仅“确认无8889依赖”未给逐项清理/废弃销项方式。改法：附下线检查表并逐项销项。\n7. **部分成立**。§二视角D有guard与VBS双启抢端口、SRT 8890/UDP与HTTP 8890同号混淆，但材料只说“建议关闭”，未证其阻断双跑；“立即遇到”程度过强。改法：作步骤0排障整备，注明非阻断项。\n8. **部分成立**。§二视角C/D显示8890异常/缺启动显0且无自动回退8889，材料确未定义；但自动降级非安全可控必要条件，明确“不自动降级+手工回滚”决策即可。改法：写入降级决策与回滚触发条件。",
+              "content_empty": false,
+              "tokens": 8351,
+              "credit": 0.58,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 2,
+          "kind": "回应",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 37.2,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 总回应结论\n对方 8 条判定中：第 2、4、6 条双方一致，直接接受；第 1、7 条接受程度收窄；第 3、5、8 条的“程度夸大”判定建立在误读我原文或重述我原结论之上，予以反驳（核心缺口双方无分歧）。\n\n## 逐条回应\n\n**1. 部分接受。** 接受“仅城市等受影响字段基线不可信，非全部比对数据无效”的收窄——我首轮“第一步产出的比对数据无效”确为过宽表述，应限缩为偏移/口径未定字段（§二视角A 列明的 cityDst 错位、damage/trip/lights/current_city）。顺序缺陷的主判断（§三先比对后修复）对方并未否认，维持。\n\n**2. 接受。** 双方无分歧，无补充。\n\n**3. 部分接受，反驳“程度夸大”。** 对方以“视角C已有部分字段容差与上线门槛”为由判部分成立，但我首轮第 3 条原文即写“视角C给了部分字段的实测容差（误差≤1km/2min 等），但双跑期的整体退出条件未定义”——并未主张完全无基准，对方在此点上未指出我误读了哪句。真正缺口（双跑时长、场景覆盖、未达标字段处置，§三）对方明确认可，双方结论一致。\n\n**4. 接受。** 双方无分歧。对方“改为按键回归验证、灰度仅针对遥测并定义开关”的改法与我首轮要求一致。\n\n**5. 部分接受，反驳“程度夸大”。** 对方以“保留成品 v0.2.5 可覆盖 APK 回滚”作折扣，但我首轮原文已写“材料仅提‘保留成品 v0.2.5’”，从未主张回滚物缺失；争点是回退通道依赖未通过的同签名覆盖安装（§二视角C 必测项）且演练无验收标准——对方判定中也明确认可这两点“材料不足”。折扣理由与我的原文不构成对立，缺口判断全额维持。\n\n**6. 接受。** 双方无分歧，无补充。\n\n**7. 部分接受。** 接受两点收窄：① 材料仅“建议关闭”（§二视角D）未证阻断双跑；② 应注明为排障整备项而非硬性阻断前置。但需指出：我首轮用词是“排障噪声”，本就未定性为阻断，对方“程度过强”的判定部分针对了我不曾使用强度；且 §二视角D 明载“guard 与 VBS 双启会抢端口”，抢端口可直接致 8890 启动失败，作步骤 0 整备的必要性维持。\n\n**8. 部分接受，反驳“程度夸大”。** 对方称“自动降级非安全可控必要条件，明确决策即可”——我首轮第 8 条末句原文即“是否需要自动降级应明确决策并写入方案，而非留空”，从未主张必须实现自动回退，对方的改法（写入降级决策与回滚触发条件）与我原结论逐字吻合。此条不构成对我意见的削弱，仅是确认。\n\n## 小结\n实质分歧已收敛为两点表述精度（第 1 条“比对数据无效”范围、第 7 条环境整备的阻断定性），均已接受收窄；其余“部分成立”判定实为双方结论一致。迁移路径需补的核心项不变：修复前置、探针前置、双跑退出判据、灰度开关定义、回滚验收标准、下线检查表、降级决策写入（§三）。",
+              "content_empty": false,
+              "tokens": 8114,
+              "credit": 2.58,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 21.4,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "总评：本轮不新增意见；第2、7、8条收窄为“未闭环”，其余接受。\n\n1. 接受。§一载明按键链路“完全脱离 SimHub”，§三步骤4“灰度先按键”对 bridge.js/probe 等 8889 消费者零覆盖，对方成立。\n2. 部分接受。接受“会漏”过强：§二视角C已有游戏内造数，§三门槛含“4 个 unverified 有结论”；但§三步骤1双跑比对在步骤4实测之前且未规定以游戏内读数为基准，故收窄为“步骤1单独作比对阶段会漏同错”。\n3. 接受。§二视角B隐藏依赖含 serve_app.ps1、README、DashTemplates，§三仅写“确认无 8889 依赖”，无逐项判定口径，成立。\n4. 接受。§二视角D自标端口同号为 P0，§二视角C上线门槛无端口核验，§三风险排序也未列，成立。\n5. 接受。§二视角D指 P0 仅在首次 open_mmf，§二视角C门槛仅“30min 长稳无陈旧值”，未含重启/锁屏/句柄重建，成立。\n6. 接受。§二视角C“缺一即显 0”、视角D“UI 全 fallback”，§二视角C门槛无启动顺序与 online:false 验证，成立。\n7. 部分接受。接受“约 8 项必然全废”是推断：§二视角B改造清单含协议层改 HTTP、tests/test_core.mjs 在改造范围；但§二视角C门槛“或标注废弃”无替代映射规则，故保留“废弃口子未闭环”，撤回“必然无替代验证”。\n8. 部分接受。接受§二视角D加固建议已有“保留 VBS 直启、弃用坐标 guard”；但§三迁移步骤未列“双跑前停 guard/验单实例”，首轮所指即此排序缺口，保留结论，撤回可读作“方案缺失”的表述。\n9. 接受。§二视角A载明 current_city 需坐标+城市库反查，§二视角C仅给方向未给失败兜底显示，门槛无此项；材料不足：城市库覆盖率与反查失败率。\n10. 接受。§二视角C已识别 500ms 步进/800ms 误判，§三门槛仅“30min 无陈旧值”，无刷新率、跳变时延或连续性指标，成立。",
+              "content_empty": false,
+              "tokens": 8800,
+              "credit": 0.6,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 3,
+          "kind": "终裁",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 56.3,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 终裁结论\n\n**本轮 14 条成立、3 条不成立、4 条未决。**\n\n---\n\n### ① 确认成立（双方认可或对方已无法反驳）\n\n1. 双跑比对须后置于城市偏移修复与REVID校验之后，否则受影响字段（cityDst/damage/trip/lights/current_city）基线不可信（§三、§二视角A）。\n2. 探针HTTP化应前置为双跑期比对工具，而非迁移末期的改造产物（§二视角B/C、§三）。\n3. 双跑期缺退出判据：时长、采样场景覆盖、字段达标线、未达标字段处置均未定义，材料不足（§三）。\n4. “灰度先按键”与按键链路已完全脱离SimHub的现状矛盾，应改为仅针对遥测灰度并定义切换开关机制（§一、§三）。\n5. 回滚通道依赖尚未通过的“APK同签名覆盖安装”，且回滚演练无验收标准，回滚闭环不成立（§二视角C）。\n6. 下线步骤“确认无8889依赖”无逐项判定口径，serve_app.ps1:22、README:51、probe.html、DashTemplates路径等残留点无销项清单（§二视角B、§三）。\n7. 双跑前应做环境整备——停guard保单实例、处理MediaMTX同号端口——定性为排障整备项而非硬性阻断前置（§二视角D）。\n8. 降级策略（是否自动回退读8889）须作为明确决策写入方案，不得留空（§二视角C/D）。\n9. 上线门槛未覆盖游戏重启/锁屏后MMF句柄重建与陈旧数据检测，P0冻结风险无验证项（§二视角D、§二视角C）。\n10. 上线门槛未含启动顺序缺失（缺一即显0）与online:false的验证项（§二视角C）。\n11. current_city坐标反查无失败兜底显示且不入门槛；材料不足：城市库覆盖率与反查失败率（§二视角A/C）。\n12. 上线门槛缺刷新率/跳变时延等连续性指标，500ms步进与800ms误判仅被识别未设指标（§二视角C）。\n13. MediaMTX SRT 8890/UDP与MoQ 8893/UDP同号端口的核验未入上线门槛与风险排序（§二视角D、§三）。\n14. “20+24项测试通过或标注废弃”无替代映射规则，测试废弃口子未闭环（§二视角C）。\n\n### ② 确认不成立（含被材料原文推翻或已撤回）\n\n1. “双跑第一步产出的比对数据全部无效”不成立——§二视角A仅载明城市偏移错位与四个口径未定字段，已收窄为受影响字段不可信（§二视角A）。\n2. “约8项测试必然全废且无替代验证”不成立——协议层改HTTP已在改造范围，仅保留“废弃映射未闭环”成立（§二视角B/C）。\n3. “环境整备方案缺失”“必须实现自动降级”的强表述不成立——材料已有“保留VBS直启、弃用guard”建议，降级为决策留白而非强制实现（§二视角D）。\n\n### ③ 仍未决（需人拍板）\n\n1. 是否实现8890异常时自动回退读8889的软降级，方案应写明决策与触发条件，取哪边需人定（§二视角C/D）。\n2. current_city不达标时取“改标起点”还是“坐标反查兜底”，需人拍板（§二视角C）。\n3. 双跑期时长、场景覆盖与逐字段容差的具体数值需人定，材料不足（§三）。\n4. 灰度切换机制选型（feature flag/配置项/手工替换bridge.js）需人拍板，材料不足（§三）。\n\n---\n\n**终裁要点**：迁移骨架（双跑不卸载、保留回退物、分步灰度）方向成立；执行前必须先解决①-1/1/2（修复与探针前置）和①-3/4（退出判据与灰度机制），否则双跑期产出无效且“迁移完成”无判定依据。",
+              "content_empty": false,
+              "tokens": 9691,
+              "credit": 3.72,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 61.6,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "结论：本轮 7 条成立、0 条不成立、3 条未决。\n\n① 确认成立\n1. 成立：§三步骤4“灰度先按键”对§二视角B所列 bridge.js、probe.html 等 8889 消费者零覆盖。\n2. 成立（收窄）：§三步骤1双跑比对若不以游戏内读数为基准，§二视角A所列量纲未定字段会漏“同错”。\n3. 成立：§三“确认无 8889 依赖”缺逐项关闭口径，§二视角B已列 serve_app.ps1、README、DashTemplates 等隐藏依赖。\n4. 成立：§二视角D自标 P0 的 8890/8893 端口同号问题，未进入§二视角C上线门槛。\n5. 成立：§二视角D的 MMF 首开缓存 P0，要求长稳/回滚覆盖游戏重启与句柄重建，§二视角C门槛未含；材料不足：回滚演练验收标准。\n6. 成立：§二视角C“缺一即显 0”与§二视角D“UI 全 fallback”要求门槛验证启动顺序和 online:false，§三未列。\n9. 成立：§二视角A的 current_city 需反查，§二视角C仅给方向未给失败兜底门槛；材料不足：城市库覆盖率与反查失败率。\n\n② 确认不成立\n无（无条目被材料原文推翻）。\n\n③ 仍未决\n7. 未决：§二视角C“或标注废弃”是否可接受、废弃项如何映射到探针/冒烟，需人拍板（锚点：§二视角B、§二视角C）。\n8. 未决：§二视角D的 guard/VBS 抢端口应作双跑前硬性整备还是排障项，需人拍板（锚点：§二视角D、§三）。\n10. 未决：§二视角C已识别 500ms 步进/800ms 误判，门槛是否引入刷新率、跳变时延或连续性指标，需人拍板（锚点：§二视角C、§三）。",
+              "content_empty": false,
+              "tokens": 10918,
+              "credit": 0.91,
+              "credit_raw": null
+            }
+          }
+        }
+      ]
+    },
+    "q5": {
+      "question": "材料列出的上线门槛是否足以支持关闭 SimHub 自启并下线 8889？",
+      "roles": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 20.6,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "**结论：不足以。门槛方向正确，但存在结构性缺口——未覆盖材料自己识别出的 P0 风险（数据冻结）和下线前置条件（残余依赖清理、双跑比对通过准则），且多处判据不可量化，“或标注废弃”构成逃生门。**\n\n1. **缺“游戏重启/崩溃恢复”门槛**（2.C 上线门槛；2.D 新增风险）。材料将“游戏 crash/重启后缓存句柄返回陈旧数据”列为 P0（2.D；3 风险②），但上线门槛仅有“30min 长稳无陈旧值”，未写明长稳期间是否包含游戏重启场景、句柄重建后恢复判活的验证。风险排序最高的工程项没有对应验收条款，门槛与风险清单不自洽。\n\n2. **缺“双跑期逐字段比对通过”准则**（2.C；三）。收口路径第 1 步是“双跑期逐字段比对 CU 帧与 MMF”（三），但上线门槛里没有“比对通过”这一条，也未定义比对误差容限（2.C 的 ≤1km/2min 是单字段实测标准，非双跑比对标准）。双跑是整个迁移路径的核心，其退出条件却不在门槛中。\n\n3. **缺“8889 残余依赖清零”条款**（一；2.B 隐藏依赖）。8889 残留在 bridge.js:11、protocol.js、probe.html:36,128、serve_app.ps1:22、README.md:51、DashTemplates 部署路径（2.B）。下线 8889 的直接前置条件是“成品 APK 与部署脚本无任何 8889 运行时引用”，门槛未包含此项核查。\n\n4. **“测试通过或标注废弃”是逃生门**（2.C）。“标注废弃”未设条件，任何失败测试都可借此豁免，该门槛实际不可证伪。应限定废弃范围（如仅限 SimHub 协议层专属用例）并要求废弃清单留痕。\n\n5. **多项判据不可量化**（2.C）：“30min 长稳无陈旧值”未定义陈旧值判定阈值（与 sdkActive/time 停滞判活口径未挂钩，见 2.D）；“回滚演练一次”未定义成功判据与回滚耗时目标；“4 个 unverified 字段有结论”中“有结论”不等于“口径正确”，如 current_city 改标“起点”属语义变更（2.A、2.C），需明确是否要产品侧确认。\n\n6. **缺下线前的灰度观察期与卸载顺序判据**（三 第 5 步；2.D 迁移步骤）。“确认无 8889 依赖后关自启再卸载”的“确认”无量化标准（如连续 N 个实际驾驶会话零回退），且“关自启”与“下线 8889”之间的观察窗口未定义。\n\n7. **未纳入两项材料内待验证项**（一.3；2.D）：“Interception 重启后 [ ] ; ' 符号键验证”仍是待办（一.3），按键冒烟是否覆盖此项未写明；MediaMTX 的 SRT 8890/MoQ 8893 端口同号冲突建议关闭（2.D），关闭确认未列入门槛。",
+          "content_empty": false,
+          "tokens": 4805,
+          "credit": 1.64,
+          "credit_raw": null,
+          "suspicious": []
+        },
+        "新人可用性": {
+          "ok": true,
+          "sec": 24.1,
+          "model": "hy4-flash-free",
+          "finish": "stop",
+          "text": "1. 结论：不足以直接支持，最多支持进入下线评审；理由：二.C列了验证项，但二.D/三要求的依赖清零、执行与签核未纳入准入门槛；材料不足：最终放行清单和签核角色。【二/视角C、二/视角D、三】\n\n2. 结论：“20+24 项测试通过或标注废弃”易被误解为废弃即可下线；理由：材料又要求“确认无 8889 依赖”，但未说明废弃项如何被替代覆盖；材料不足：废弃清单、批准人、替代验证项。【二/视角B、二/视角C、二/视角D】\n\n3. 结论：“4 个 unverified 字段有结论”判定口径不清；理由：二.C给了验证方法，但“结论”是否等于业务可接受未定义；材料不足：字段验收标准、业务口径确认人、同步对象。【二/视角C、三】\n\n4. 结论：30min 长稳不足以让首次接手者明确怎么执行；理由：二.D指出游戏重启后句柄陈旧是 P0，但门槛未写是否覆盖重启、采样频率、失败阈值；材料不足：长稳场景、观测日志和失败判定。【二/视角C、二/视角D】\n\n5. 结论：回滚演练“一次”合格标准不清；理由：材料要求保留回退点，但未说明演练是否包含 8889 恢复、保留期限和签收；材料不足：回滚验收标准、回退点责任人、保留期限。【二/视角C、二/视角D、三】\n\n6. 结论：下线动作容易被误解成“关自启后即可卸载”；理由：二.D写“确认无 8889 依赖后关自启再卸载”，但缺观察期和最终确认节点；材料不足：观察时长、8889 残留确认项、最终签收人。【二/视角D、三】\n\n7. 结论：角色定义不够清楚，首次接手者难判断谁放行；理由：二列四个分析视角，三列调度方收口，但未定义上线执行链；材料不足：上线负责人、QA放行、运维执行、调度方签核边界。【二、三】",
+          "content_empty": false,
+          "tokens": 6752,
+          "credit": 0,
+          "credit_raw": 0.3,
+          "suspicious": []
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 37.4,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "**总判断：不足够。** 现有门槛只能支持“双跑期内灰度停用并保留回滚”，不能支持关闭 SimHub 自启、永久下线 8889；关键缺口是可绕过、且未覆盖材料自己列出的 P0、隐藏依赖和逐字段验证。\n\n1. **二.C 上线门槛“4 个 unverified 字段有结论”过松。** 有结论不等于实测通过，材料允许 current_city 改标“起点”也算结论；反例：fuel_pct 只测一个点、lights 只确认非布尔仍可过关。改法：要求附材料 C 逐字段验证的通过判据与基线数据，未通过不得关闭自启。\n\n2. **二.C “20+24 项测试通过或标注废弃”可被绕过。** 材料已说 test_core 约 8 项随 protocol 废弃；若遥测、按键、探针相关也标废弃，门槛形同虚设。改法：限定仅构建链/协议层可标废弃，遥测映射、按键符号键、探针不得以废弃替代通过。\n\n3. **二.C 门槛只盯 4 个 unverified，漏掉材料 C 列出的其他逐字段验证。** nav_km/eta、damage/throttle、speed_limit/gear/speed、handbrake/retarder 边界均未入门槛；反例：eta 未对照 Route Advisor 仍可能 60 倍错。改法：将逐字段验证清单整体列为下线 8889 前置证据。\n\n4. **二.C/D 30min 长稳不足以覆盖 P0 陈旧句柄。** 材料 D 指出游戏 crash/重启后缓存句柄返回陈旧数据、reader 硬编码偏移无 REVID 校验；30min 可能根本不重启游戏。改法：长稳须包含游戏正常重启/崩溃重启、启动顺序缺失、锁屏恢复，并验收 online:false/fallback（材料 D 加固建议已有判活，门槛未列）。\n\n5. **二.C 回滚“演练一次”无验收判据。** 材料 D 回滚需恢复 8889 WS、重部署 dash、重启 SimHub 且 8890/8894 并存；演练一次不等于恢复后可用。改法：回滚演练须记录恢复后 8889 遥测、按键、后视冒烟及 APK 同签名覆盖安装结果；门槛现未列同签名安装。\n\n6. **二.B/C 隐藏依赖未纳入门槛。** 材料 B 列 8889 仍在 bridge.js、protocol.js、probe.html、serve_app.ps1、DashTemplates/README 等；材料 D 迁移步骤有“确认无 8889 依赖”，门槛未列。反例：关自启后 serve_app 或 probe 仍指向 8889 会误报/失败。改法：把该确认作为关自启硬条件并逐项关闭。\n\n7. **二.C 按键“冒烟”覆盖不足。** 材料一明确 Interception 待重启验证 `[ ] ; '` 符号键，材料 C 必重测也列该组；只冒烟方向键会漏掉符号键重启后失效。改法：门槛写明含重启后 `[ ] ; '`、L/P/Space/E、方向键截图差 25.5%。\n\n8. **二.D 端口冲突与守护双启未入门槛。** 材料 D 指出 8890 SRT/UDP、8893 MoQ/UDP 与 HTTP 同号易混淆/建议关闭，且 guard 与 VBS 双启抢端口；仅 HTTP 通不能证明下线安全。改法：关闭自启前按材料 D 加固建议确认端口处理与单实例守护，并纳入验收。\n\n9. **二.C “新探针实测”未定义判据。** 材料 B/C 说 probe.html 依赖 8889，新探针在材料中无覆盖清单和通过标准；反例：只探 8890 HTTP 不探 8893/8894/8554/8891，无法支撑下线。改法：门槛写明探针覆盖服务与通过判据（材料 D 已建议汇总 8890/8893/8894/8554/8891，但未列为门槛）。\n\n10. **材料不足：** 30min 长稳的通过判据（陈旧值阈值/允许失败次数）、回滚验收标准与时限、探针覆盖清单、隐藏依赖清零的完成定义均未载明。\n\n11. **假设推演：** 若双跑期只比对静态字段，未比对低油、撞车、倒挡、拉手刹等动态边界，4 个 unverified 的“结论”可能通过而上线翻车（虚构假设，仅示意）。",
+          "content_empty": false,
+          "tokens": 8438,
+          "credit": 0.81,
+          "credit_raw": null,
+          "suspicious": [],
+          "unflagged_hypothesis": []
+        }
+      },
+      "cross": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 26.4,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "**本轮结论：9 条成立、2 条不成立、2 条未决。**\n\n## ① 确认成立\n\n1. 上线门槛未含游戏重启/崩溃后句柄重建与恢复判活的验收场景，与 2.D 自识的 P0 陈旧数据风险不自洽（2.C；2.D；3）。\n2. 双跑期作为迁移路径核心步骤，其退出条件（逐字段比对通过准则与误差容限）未进入上线门槛（2.C；三.1）。\n3. 8889 残余依赖清零（bridge.js:11、probe.html:36,128、serve_app.ps1:22、README.md:51、DashTemplates 部署路径）未列为下线前置核查项（2.B；三.5）。\n4. “测试通过或标注废弃”无范围限定构成豁免漏洞，但程度受限——2.C 失效面已限定废弃对象，风险等级按限定后认定（2.C）。\n5. 多项门槛判据未量化：30min 长稳的陈旧值判定阈值、回滚演练成功判据与耗时目标均未载明（2.C；2.D 判活口径）。\n6. “确认无 8889 依赖后关自启再卸载”的确认无量化标准，关自启与卸载间的观察窗口未定义（2.D 迁移步骤；三.5）。\n7. Interception 重启后 `[ ] ; '` 符号键验证为材料内待办，按键冒烟门槛未明示覆盖（一.3；2.C 必重测）。\n8. /health 汇总探测（8890/8893/8894/8554/8891）仅为加固建议，其覆盖清单与通过判据未入门槛（2.C；2.D）。\n9. guard 与 VBS 双启抢端口影响 8890 可用性，应作为验收项，未被降级推翻（2.D P1）。\n\n## ② 确认不成立\n\n1. MediaMTX SRT 8890/MoQ 8893 端口同号关闭作为下线 8889 的硬门槛——材料原文仅称“排障混淆，建议关闭”，降为部署检查项，双方已共识（2.D）。\n2. “current_city 语义变更确认缺失属方案自相矛盾”的强表述不成立——材料未载明产品确认要求，属材料不足而非自相矛盾，仅保留为结构性缺口并入未决项（2.A；2.C）。\n\n## ③ 仍未决（需人拍板）\n\n1. current_city 改标“起点”或坐标反查兜底的语义变更是否需产品侧确认、由谁确认——材料不足：确认主体与确认流程（2.A；2.C）。\n2. 各量化阈值的具体数值（陈旧值判定阈值、双跑比对容限、灰度观察期会话数 N、废弃用例限定的边界）需人设定，双方仅确认了“缺失”这一事实，未给出取值依据——材料不足：阈值来源（2.C；三.5）。",
+          "content_empty": false,
+          "tokens": 7275,
+          "credit": 2.32,
+          "credit_raw": null
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 78.9,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "本轮 10 条成立、2 条不成立、1 条未决。\n\n① 确认成立\n1. 成立：2.C以“4个unverified有结论”作下线门槛过松，未绑定逐字段验证的通过判据与基线（2.C）。\n2. 成立：2.C“通过或标注废弃”存在以废弃替代通过的豁免漏洞（2.C）。\n3. 成立：2.C门槛漏列其自身逐字段验证项，含nav对照Route Advisor≤1km/2min、damage/throttle、speed_limit/gear/speed、handbrake/retarder 0-8边界（2.C）。\n4. 成立：30min长稳未覆盖2.D P0的游戏重启/崩溃重启后陈旧句柄及online:false/fallback验收（2.D P0、2.C）。\n5. 成立：回滚“演练一次”缺恢复后8889遥测、按键、后视冒烟及APK同签名覆盖安装的可用判据（2.C、2.D）。\n6. 成立：2.B所列8889隐藏依赖未成为关自启硬条件，三.5“确认无8889依赖”无量化（2.B、三.5）。\n7. 成立：按键冒烟未明示覆盖重启后`[ ] ; '`符号键及方向键截图差25.5%（1.3、2.C）。\n8. 成立：2.D P1的guard与VBS双启抢端口影响8890可用，未入验收（2.D P1）。\n9. 成立：2.C“新探针实测”未定义覆盖8890/8893/8894/8554/8891的清单与通过判据（2.C、2.D）。\n10. 成立：材料不足项范围修正后成立——30min长稳量化判据、回滚验收时限、探针覆盖清单、隐藏依赖清零定义未载明；“无陈旧值”本身已载明（2.C、2.D、2.B）。\n\n② 确认不成立\n11. 不成立：将2.C“20+24项测试形同虚设”作为独立断言不成立，因2.C失效面已限定废弃对象；豁免漏洞本身另列成立（2.C）。\n12. 不成立：把2.D端口8890/8893同号关闭列为下线8889硬门槛不成立，原文仅称“协议不同但排障混淆，建议关闭”（2.D P0）。\n\n③ 仍未决\n13. 未决：current_city改标“起点”属语义变更，是否可接受及是否需产品侧确认，材料未载明（2.A、2.C）。",
+          "content_empty": false,
+          "tokens": 12691,
+          "credit": 1.16,
+          "credit_raw": null
+        }
+      },
+      "cross_rounds": [
+        {
+          "round": 1,
+          "kind": "质询",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 56.5,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 总判断\n反方 11 条中：成立 7 条（1、3、4、5、6、7、9），部分成立 3 条（2、8、10、11 中部分成立 4 条），不成立 0 条。其核心论点——门槛只覆盖“有结论/演练一次/冒烟”等定性表述、未吸收材料自身列出的 P0 与判据——在材料文本上站得住。以下逐条给依据。\n\n## 逐条判定\n\n**1. 成立。** 门槛原文仅“4 个 unverified 字段有结论”（二.C 上线门槛），而 C 自己给出的逐字段判据（Fuel/FuelMax≈100/低值、lights 近光/远光/关 1s 内 0/1）确实未写入门槛；current_city“改标起点”也在 C 中被列为可接受结论。门槛宽松程度属实。\n\n**2. 部分成立。** “可绕过”的文本漏洞存在：门槛写“20+24 项测试通过或标注废弃”，未限定废弃范围（二.C）。但“形同虚设”属推断夸大——材料已明确限定废弃对象为 test_core 约 8 项（随 protocol 废弃）、test_dash_builder/test_keymap 降为回退产物验证（二.C 失效面），即范围在分析层已有，缺的只是写进门槛。判定：门槛措辞漏洞成立，风险程度被高估。\n\n**3. 成立。** 门槛逐字段项仅指向 4 个 unverified（二.C 上线门槛），而 C 的必重测清单另含 nav_km/eta 对照 Route Advisor 误差≤1km/2min、damage/throttle 0-1 需*100、handbrake/retarder 0-8 边界等（二.C 逐字段验证），均未入门槛。eta 60 倍错的可能与 A 的“routeTime@1064 s 需 /60”换算风险一致（二.A）。\n\n**4. 成立。** D 明确 P0：游戏 crash/重启后缓存句柄返回陈旧数据（telemetry_server.py:22-34 仅首次 open_mmf），且加固建议“按 sdkActive/time 判活重建句柄”未列入门槛（二.D 新增风险/加固建议）。门槛的“30min 长稳无陈旧值”未声明包含重启场景，材料全文未见长稳需含游戏重启的表述。缺口属实。\n\n**5. 成立。** 门槛仅“回滚演练一次”（二.C 上线门槛），无恢复后可用性判据；C 的回滚方案列了恢复步骤（恢复 8889 WS、重部署 dash、重启 SimHub，二.C 回滚方案），必重测清单含“APK 同签名覆盖安装”，但该项未出现在上线门槛列表中。缺口属实。\n\n**6. 成立。** B 列出 8889 隐藏依赖五处（bridge.js:11、protocol.js:12-18,58-59、probe.html:36,128、serve_app.ps1:22）及 DashTemplates/README（二.B 隐藏依赖）；D 迁移步骤末步为“确认无 8889 依赖后关自启再卸载”（二.D 迁移步骤），三.调度方路径第 5 步却直接写“再关 SimHub 自启卸载”，该确认动作未进入门槛。缺口属实。\n\n**7. 成立。** 材料一载明 Interception 已装驱动、待重启验证 `[ ] ; '` 符号键（当前状态即未闭环）；C 必重测含该组及方向键截图差 25.5%（二.C）；门槛仅写“按键冒烟”，未指明含重启后符号键验证。缺口属实。\n\n**8. 部分成立。** 守护双启抢端口（guard 与 VBS，二.D P1 时序/守护）直接关系 8890 可用性，纳入下线前验收合理，这部分成立。但 SRT 8890/UDP 与 MoQ 8893/UDP，D 自己定性为“协议不同但排障混淆，建议关闭”（二.D P0 端口）——是排障卫生项，不是关闭 8889 的功能性阻塞条件；反方将其升格为下线硬门槛属于拔高。判定：双启治理成立，端口同号作门槛不成立，合计部分成立。\n\n**9. 成立。** 门槛写“新探针实测”（二.C），但材料全文未定义新探针的覆盖服务清单与通过判据；B/C 仅说明旧 probe.html 依赖 8889（二.B/C），D 的 /health 汇总 8890/8893/8894/8554/8891 是加固建议、未列为门槛（二.D 加固建议 vs 二.C 上线门槛）。缺口属实，且属可归入“材料不足”的项。\n\n**10. 部分成立。** 四项中：回滚验收标准与时限（材料未载明）、探针覆盖清单（未载明）、隐藏依赖清零完成定义（未载明）——三项成立。但“30min 长稳无陈旧值”本身是材料载明的定性判据（二.C 上线门槛），反方所指缺的是量化阈值（陈旧判定阈值/允许失败次数），该层面确未载明。判定：方向成立，表述应收敛为“判据未量化”而非“未载明”。\n\n**11. 部分成立。** 反方已自标为虚构示意。若严格执行 C 的逐字段验证（含加满跑到低油、撞车、拉手刹，二.C 逐字段验证），该翻车场景可被拦截；成立的部分在于——门槛只要求 4 个 unverified“有结论”，并未强制执行含动态边界的完整逐字段清单，故该风险链在门槛层面确实未闭合。本条实质是第 1、3 条的推演补强，非独立缺口。\n\n## 质询收口\n反方意见整体可采信度较高，需修正两处：第 2 条“形同虚设”与第 8 条端口同号升格为硬门槛，均超出材料支持强度。其余各条均可在材料中找到明确的“分析已识别、门槛未吸收”锚点，这正是门槛不足的结构性证据：材料 C/D 的判据与加固项停留在分析层，上线门槛未逐项回收。",
+              "content_empty": false,
+              "tokens": 7512,
+              "credit": 2.93,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 47.3,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "1. **成立**。二·视角D·新增风险把“游戏crash/重启后缓存句柄返回陈旧数据”列为P0，三·风险②也列为高项；但二·视角C·上线门槛仅有“30min长稳无陈旧值”，未含重启/句柄重建验收。\n\n2. **成立**。三·建议路径第1步要求“双跑期逐字段比对CU帧与MMF”，但门槛无“比对通过”条款；二·视角C的“≤1km/2min”是nav单字段对照Route Advisor，非双跑容限。\n\n3. **成立**。二·视角B·隐藏依赖列8889残留于bridge.js:11、protocol.js、probe.html:36,128、serve_app.ps1:22、README.md:51；门槛未列“残余引用清零”核查，三·建议路径第5步只有无量化“确认无8889依赖”。\n\n4. **成立**。门槛“20+24项测试通过或标注废弃”（二·视角C·上线门槛）未限定废弃范围或留痕；二·视角C虽称部分测试“降为回退产物验证”，但不足以防止任意失败用例借“废弃”豁免。\n\n5. **部分成立**。“30min长稳无陈旧值”“回滚演练一次”确无阈值/成功判据（二·视角C·上线门槛）；“有结论≠口径正确”成立，但“需产品侧确认”材料未载明（材料不足：产品确认要求）。\n\n6. **成立**。三·建议路径第5步与二·视角D·迁移步骤只有“确认无8889依赖后关自启再卸载”，未定义连续N个驾驶会话零回退或关自启到下线的观察窗口。\n\n7. **部分成立**。符号键验证确在一·3待办、二·视角C必重测有列，但门槛“按键冒烟”未明示覆盖；MediaMTX端口关闭仅是二·视角D·加固建议，未明确为下线前置条件。",
+              "content_empty": false,
+              "tokens": 7983,
+              "credit": 0.67,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 2,
+          "kind": "回应",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 13.0,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 回应\n\n**1. 接受。** 对方复述与材料锚点一致（2.D P0 陈旧数据 vs 2.C 门槛无重启场景），无异议。\n\n**2. 接受。** 对方对“≤1km/2min 为单字段对照标准、非双跑容限”的辨析与我首轮表述一致，双跑退出条件缺失的判定成立。\n\n**3. 接受。** 隐藏依赖五处清单（2.B）与迁移步骤的“确认”（2.D、三.5）锚点引用准确，无补充。\n\n**4. 接受。** 对方进一步指出“降为回退产物验证”不足以封堵豁免漏洞，与我首轮“逃生门”判断同向。\n\n**5. 部分接受。** 量化缺失部分成立，无异议。但对方指出“需产品侧确认”材料未载明——这一点我接受：我首轮原文是“需明确是否要产品侧确认”，属对方案完整性的要求（语义变更应有确认主体），并非声称材料已载明该要求。对方将其标注为“材料不足：产品确认要求”的处理是准确的，我采纳该标注，维持“current_city 改标起点属语义变更、门槛未覆盖确认环节”这一结构性缺口本身。\n\n**6. 接受。** 观察窗口与量化“确认”判据缺失，双方引用锚点相同（三.5、2.D 迁移步骤）。\n\n**7. 部分接受。** 符号键验证部分：对方确认“门槛未明示覆盖”，缺口成立，维持原判。端口关闭部分：接受对方修正——材料 2.D 原文仅为“协议不同但排障混淆，建议关闭”，属排障卫生项而非 8889 下线的功能性阻塞条件，我首轮将其与符号键验证并列为门槛项属于拔高，现降级为“建议纳入部署检查清单，不构成下线硬门槛”。\n\n## 收口\n\n7 条中 5 条接受、2 条部分接受，无反驳。两处修正（第 5 条产品确认要求属材料未载明而非方案自相矛盾；第 7 条端口关闭不构成硬门槛）均成立，已采纳。核心结论不变：上线门槛未逐项回收材料自身在 2.C/2.D 识别出的 P0 风险与判据，“不足以支持关闭 SimHub 自启并下线 8889”的判断维持。",
+              "content_empty": false,
+              "tokens": 6875,
+              "credit": 1.72,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 29.4,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "**逐条回应（接受7、部分接受4、反驳0）**\n\n1. **接受。** 二.C上线门槛原文确是“4个unverified字段有结论”，二.C逐字段判据（Fuel/FuelMax≈100/低值、lights 1s内0/1）未写入该条；无异议。\n\n2. **部分接受。** 二.C“20+24项测试通过或标注废弃”条款本身无限定词，我方原句为“若……则形同虚设”的条件句，非断言现状；但接受“风险程度被高估”，因二.C失效面已限定废弃对象。\n\n3. **接受。** 二.C逐字段验证含nav对照Route Advisor≤1km/2min、damage/throttle、handbrake/retarder 0-8边界，门槛仅指向4个unverified；缺口属实。\n\n4. **接受。** 二.D P0“仅首次open_mmf、缓存句柄返回陈旧数据”与加固“按sdkActive/time判活重建”均未入门槛，二.C“30min长稳”亦未声明含重启场景。\n\n5. **接受。** 二.C回滚方案有恢复步骤、必重测含APK同签名覆盖安装，但上线门槛仅“回滚演练一次”，无恢复后可用判据。\n\n6. **接受。** 二.B隐藏依赖列bridge.js:11、probe.html:36,128、serve_app.ps1:22等五处，三.建议路径第5步“确认无8889依赖”无量化且未入门槛。\n\n7. **接受。** 一.3待重启验证`[ ] ; '`、二.C必重测列该组及方向键25.5%，门槛“按键冒烟”未明示覆盖。\n\n8. **部分接受。** 二.D P0端口自述“协议不同但排障混淆，建议关闭”，确非关闭8889的功能阻塞，接受降为排障项；二.D P1“guard与VBS双启会抢端口”影响8890可用，维持为验收项。\n\n9. **接受。** 二.C仅有“新探针实测”，二.D /health汇总8890/8893/8894/8554/8891系加固建议；覆盖清单与通过判据确未入门槛。\n\n10. **接受修正。** 二.C“30min长稳无陈旧值”确为载明判据，改为“判据未量化（陈旧阈值/允许失败次数未载明）”；回滚验收、探针清单、隐藏依赖清零定义三项仍属未载明。\n\n11. **部分接受。** 承认与第1、3条重叠、同意并入；但对方亦确认“门槛只要求有结论、未强制动态边界”，该点保留于第1、3条内，不另立。",
+              "content_empty": false,
+              "tokens": 8543,
+              "credit": 0.51,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 3,
+          "kind": "终裁",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 26.4,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "**本轮结论：9 条成立、2 条不成立、2 条未决。**\n\n## ① 确认成立\n\n1. 上线门槛未含游戏重启/崩溃后句柄重建与恢复判活的验收场景，与 2.D 自识的 P0 陈旧数据风险不自洽（2.C；2.D；3）。\n2. 双跑期作为迁移路径核心步骤，其退出条件（逐字段比对通过准则与误差容限）未进入上线门槛（2.C；三.1）。\n3. 8889 残余依赖清零（bridge.js:11、probe.html:36,128、serve_app.ps1:22、README.md:51、DashTemplates 部署路径）未列为下线前置核查项（2.B；三.5）。\n4. “测试通过或标注废弃”无范围限定构成豁免漏洞，但程度受限——2.C 失效面已限定废弃对象，风险等级按限定后认定（2.C）。\n5. 多项门槛判据未量化：30min 长稳的陈旧值判定阈值、回滚演练成功判据与耗时目标均未载明（2.C；2.D 判活口径）。\n6. “确认无 8889 依赖后关自启再卸载”的确认无量化标准，关自启与卸载间的观察窗口未定义（2.D 迁移步骤；三.5）。\n7. Interception 重启后 `[ ] ; '` 符号键验证为材料内待办，按键冒烟门槛未明示覆盖（一.3；2.C 必重测）。\n8. /health 汇总探测（8890/8893/8894/8554/8891）仅为加固建议，其覆盖清单与通过判据未入门槛（2.C；2.D）。\n9. guard 与 VBS 双启抢端口影响 8890 可用性，应作为验收项，未被降级推翻（2.D P1）。\n\n## ② 确认不成立\n\n1. MediaMTX SRT 8890/MoQ 8893 端口同号关闭作为下线 8889 的硬门槛——材料原文仅称“排障混淆，建议关闭”，降为部署检查项，双方已共识（2.D）。\n2. “current_city 语义变更确认缺失属方案自相矛盾”的强表述不成立——材料未载明产品确认要求，属材料不足而非自相矛盾，仅保留为结构性缺口并入未决项（2.A；2.C）。\n\n## ③ 仍未决（需人拍板）\n\n1. current_city 改标“起点”或坐标反查兜底的语义变更是否需产品侧确认、由谁确认——材料不足：确认主体与确认流程（2.A；2.C）。\n2. 各量化阈值的具体数值（陈旧值判定阈值、双跑比对容限、灰度观察期会话数 N、废弃用例限定的边界）需人设定，双方仅确认了“缺失”这一事实，未给出取值依据——材料不足：阈值来源（2.C；三.5）。",
+              "content_empty": false,
+              "tokens": 7275,
+              "credit": 2.32,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 78.9,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "本轮 10 条成立、2 条不成立、1 条未决。\n\n① 确认成立\n1. 成立：2.C以“4个unverified有结论”作下线门槛过松，未绑定逐字段验证的通过判据与基线（2.C）。\n2. 成立：2.C“通过或标注废弃”存在以废弃替代通过的豁免漏洞（2.C）。\n3. 成立：2.C门槛漏列其自身逐字段验证项，含nav对照Route Advisor≤1km/2min、damage/throttle、speed_limit/gear/speed、handbrake/retarder 0-8边界（2.C）。\n4. 成立：30min长稳未覆盖2.D P0的游戏重启/崩溃重启后陈旧句柄及online:false/fallback验收（2.D P0、2.C）。\n5. 成立：回滚“演练一次”缺恢复后8889遥测、按键、后视冒烟及APK同签名覆盖安装的可用判据（2.C、2.D）。\n6. 成立：2.B所列8889隐藏依赖未成为关自启硬条件，三.5“确认无8889依赖”无量化（2.B、三.5）。\n7. 成立：按键冒烟未明示覆盖重启后`[ ] ; '`符号键及方向键截图差25.5%（1.3、2.C）。\n8. 成立：2.D P1的guard与VBS双启抢端口影响8890可用，未入验收（2.D P1）。\n9. 成立：2.C“新探针实测”未定义覆盖8890/8893/8894/8554/8891的清单与通过判据（2.C、2.D）。\n10. 成立：材料不足项范围修正后成立——30min长稳量化判据、回滚验收时限、探针覆盖清单、隐藏依赖清零定义未载明；“无陈旧值”本身已载明（2.C、2.D、2.B）。\n\n② 确认不成立\n11. 不成立：将2.C“20+24项测试形同虚设”作为独立断言不成立，因2.C失效面已限定废弃对象；豁免漏洞本身另列成立（2.C）。\n12. 不成立：把2.D端口8890/8893同号关闭列为下线8889硬门槛不成立，原文仅称“协议不同但排障混淆，建议关闭”（2.D P0）。\n\n③ 仍未决\n13. 未决：current_city改标“起点”属语义变更，是否可接受及是否需产品侧确认，材料未载明（2.A、2.C）。",
+              "content_empty": false,
+              "tokens": 12691,
+              "credit": 1.16,
+              "credit_raw": null
+            }
+          }
+        }
+      ]
+    },
+    "q6": {
+      "question": "四视角的风险排序与收口判断作为下线决策依据是否成立？",
+      "roles": {
+        "新人可用性": {
+          "ok": true,
+          "sec": 28.2,
+          "model": "hy4-flash-free",
+          "finish": "stop",
+          "text": "1. 结论：作为评审依据成立，作为直接下线授权不充分。  \n理由：二给出四视角、三给排序路径、四给待答问题，但未写清最终批准人、批准条件和结论落点。（对应小节：二、三、四）\n\n2. 结论：角色定义大体易懂，但职责边界有重叠。  \n理由：二把A/B/C/D定位为只读分析，三由调度方收口；但B/D也含“建议/迁移步骤”，接手者难分分析意见与执行决策。（对应小节：二、三）\n\n3. 结论：风险排序可作为讨论框架，不能作为统一判定标准。  \n理由：二使用“高风险/P0/P1/体感风险”，三再排五项，但缺分级口径；材料不足：严重度、概率、阻塞阶段定义。（对应小节：二.C、二.D、三）\n\n4. 结论：“供评审参考，不视为定论”需要配套闭环规则。  \n理由：三已声明非定论，四又要求回答是否成立；但未说明评审通过后由谁替换或确认收口判断。（对应小节：三、四）\n\n5. 结论：证据状态标识不够稳定，容易误读。  \n理由：一标题为“已核实”，二含派生分析和待实测，三称“当前连城市偏移都是错的”；材料不足：每项结论的证据编号与人工复核记录。（对应小节：一、二.A、二.C、三）\n\n6. 结论：上线门槛方向清楚，但下线触发不够清楚。  \n理由：二.C列门槛、二.D称确认无8889依赖后卸载、三列迁移步骤；但未把灰度、上线、下线分别绑定门槛和责任人。（对应小节：二.C、二.D、三）\n\n7. 结论：回滚路径可被理解，但演练结果未进入决策。  \n理由：二.C写回滚方案和“下线前演练一次”，三也强调回滚演练；材料不足：演练是否完成、通过标准、记录保存位置。（对应小节：二.C、三）\n\n8. 结论：“共同忽略/低估高估”检查缺少流程抓手。  \n理由：四要求识别盲区和偏差，但二没有盲区汇总表或反证环节；接手者难以确认四视角已覆盖完整。（对应小节：二、四）\n\n9. 结论：模型来源说明有利于理解，但权责仍不足。  \n理由：二说明分析来自内置混元子代理、三为调度方收口；材料不足：人工责任人、复核签字和异议处理规则。（对应小节：二、三）\n\n10. 结论：接手者可按材料推进评审，但不宜据此直接宣布下线。  \n理由：材料能解释“为什么谨慎、按何路径迁移”，但缺最终决策的签署链、实测结果和阶段放行证据。（对应小节：二、三、四）",
+          "content_empty": false,
+          "tokens": 7011,
+          "credit": 0,
+          "credit_raw": 0.31,
+          "suspicious": []
+        },
+        "架构规范评审": {
+          "ok": true,
+          "sec": 36.4,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "## 结论\n\n基本成立，但**不足以单独作为下线 8889 的决策依据**：风险排序不完整（遗漏视角 D 自提的 P0/P1 项），收口判断在两个关键处留有未收口的矛盾（dash 构建链“去除”还是“冻结”、双跑比对的基线本身不可靠），且“下线判据”只有定性描述、缺可执行的量化门槛。以下逐条。\n\n## 意见\n\n**1. 风险排序清单不完整（三 vs 二/视角D）**\n收口排序仅列 5 项，但视角 D 自提的 P0 端口同号混淆（8890/UDP SRT、8893/UDP MoQ）、guard 与 VBS 双启抢端口、锁屏抓屏/按键失效均未进入排序。其中“游戏重启后数据冻结”（排序②）与 D 的 P0 句柄缓存是同一风险，但 guard 双启/端口混淆被整体遗漏。排序应合并四视角全部 P0/P1 项后再排，否则下线决策建立在残缺清单上。\n\n**2. 收口判断“都不是架构级障碍”有一处例外未论证：current_city（三 vs 一.1、视角A）**\nSDK 无此字段，替代方案是“改标起点或坐标反查城市库”。这是**语义降级/产品决策**，不是纯实测工程问题。收口判断将其归入“实测和工程问题”是低估。且坐标反查所需城市库来源、精度、维护责任，材料未载明——材料不足：城市库数据来源与反查精度要求。此项需产品侧明确签字（接受降级 or 建反查库），否则 18 字段契约（src/telemetry_schema.py）本身不自洽。\n\n**3. 目标与建议路径存在口径矛盾：完全去除 vs 冻结兼容（背景与目标 vs 视角B）**\n目标写明“完全去除 SimHub”，但视角 B 建议 dash 构建链“冻结为兼容分支”，收口判断未裁决两者。这直接影响“何时可下线”的判据：若冻结，`tests/test_dash_builder.py`（11 项）、`test_keymap.py` 用例是废弃还是维护？维护一条零运行时依赖的链路是为回滚服务，那下线判据必须写明“回滚窗口期满后才允许物理删除”，目前材料未区分“停止运行时依赖”与“物理下线删除”两个阶段——材料不足：冻结期限与删除触发条件。\n\n**4. 双跑比对的基线本身不可靠，路径第 1 步自洽性存疑（三 vs 一.1）**\n迁移路径第 1 步是“逐字段比对 CU 帧与 MMF”，但现有 CU 帧契约中 4 个字段 verified=False（fuel_pct/trip_distance_km/current_city/lights_on）。用未核实的基线去验证新实现，这 4 个字段“比对通过”无意义，仍需独立造数实测（视角 C 已有逐字段方案）。路径应改为：verified=True 的 14 字段走比对，4 个 unverified 字段直接按 C 的实测方案定基线。当前表述会被执行方误读为“全部可比对”。\n\n**5. 风险⑤的依据引用了将被废弃的组件（三 vs 一.3、视角C）**\n排序⑤引用“800ms 回读超时易误判 failed（state.js:13）”，但 state.js 属 protocol.js 协议层，成品 APK 未加载且迁移后废弃。该条体感风险的实际依据只剩“500ms 轮询步进”，表述应修正，否则排序依据不自洽。\n\n**6. “何时可以下线 8889”缺量化判据（三、视角C上线门槛）**\n上线门槛覆盖的是“切换上线”，但下线是另一个决策点。材料只有“确认无 8889 依赖后关自启再卸载”的定性描述，缺：双跑期最短时长、比对通过阈值（允许误差范围）、灰度观察期长度、期间零回退的判定窗口。视角 C 的“30min 长稳”是上线门槛，不是下线门槛。建议补一条独立的“下线门槛”小节——材料不足：下线决策的量化阈值与观察期。\n\n**7. 回滚方案在迁移中后期有效性未论证（视角C回滚 vs 视角B改造清单）**\n回滚依赖“恢复 bridge.js 的 8889 WS、重部署 dash”，但 bridge.js 改造、protocol.js 协议层改 HTTP 后，若测试用例（test_core.mjs 约 8 项）已按废弃处理，回滚后的旧链路**验证手段同步消失**。回滚演练若只在切换前做一次，无法覆盖灰度中后期回滚路径仍可用。建议：回滚演练时点应覆盖双跑期末，且 protocol.js 相关测试在回滚窗口期内不得删除——此点收口判断未提。\n\n**8. 前拓扑描述与已核实事实矛盾（视角D vs 一.3）**\n视角 D“拓扑（前）”写“SimHub 8889 WS+dash+按键回注”，但一.3 明确按键注入已完全脱离 SimHub 走 8894。前拓扑应为“按键已剥离、仅遥测+dash 走 SimHub”。虽不影响结论方向，但作为下线决策文档，现状描述错误会误导回滚范围界定（回滚是否需要恢复 SimHub 按键回注？按一.3 答案是不要）。\n\n## 小结\n\n收口判断的方向（可行、双跑渐进、非架构级障碍）成立，可作为**技术可行性**依据；但作为**下线决策**依据需先补齐：合并后的完整风险清单（意见 1）、current_city 产品裁决（意见 2）、冻结/删除两阶段口径（意见 3）、修正后的双跑比对策略（意见 4）、量化下线门槛（意见 6）。",
+          "content_empty": false,
+          "tokens": 5332,
+          "credit": 2,
+          "credit_raw": null,
+          "suspicious": []
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 58.2,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "总判断：**不成立，只能作为迁移工作清单，不能直接作为下线决策依据**；未标注者均为材料内事实，含推演处已注明。\n\n1. **结论：风险排序未绑定“一票否决”规则。** 理由：三节只排①—⑤，未写任一P0未关闭是否禁止下线；而二·视角D已列陈旧句柄、端口同号两项P0。改法：把P0关闭设为下线前置闸门。（二·视角D、三）\n2. **结论：排序把“整包异常”低估为字段级偏移问题。** 理由：二·视角D指出硬编码偏移且无REVID校验，插件未加载/偏移失效会整包异常，不是单字段错。改法：单列“整包异常与降级”风险并给关闭判据。（二·视角A/D、三）\n3. **结论：“4个未核实字段有结论”不等于可下线。** 理由：二·视角A明确current_city是SDK无字段、需替代方案；改标“起点”是产品语义变更，不是实测能解决。改法：要求产品确认可接受降级，否则列否决项。（二·视角A/C、三）\n4. **结论：双跑比对缺判定口径，不能证明正确。** 理由：trip_distance_km语义待定，CU与MMF可能“一致地错”；未写采样对齐、容差、字段语义先定。改法：先定18字段语义/单位/容差，再双跑比对。（二·视角A/C、三）\n5. **结论：收口低估锁屏、双启、端口冲突。** 理由：二·视角D把锁屏抓屏/按键失效、guard与VBS双启抢端口列为P1，排序却未纳入，只把体感放第五。改法：纳入风险排序并列入下线验证项。（二·视角D、三）\n6. **结论：回滚演练“一次”不足为凭。** 理由：隐藏依赖仍在探针、serve_app、README等；卸载后回滚需重部署dash/重装SimHub，材料未载明回滚时限与通过标准。改法：定义触发条件、最大耗时、演练通过判据。（二·视角B/D、三）\n7. **结论：测试链塌陷被降级处理。** 理由：二·视角C列probe与test_core约8项随protocol.js废弃，收口只写“冒烟+30min长稳”，未说明HTTP桥接的替代覆盖。改法：明确替代覆盖项，未覆盖不得下线。（二·视角C、三）\n8. **结论：风险排序漏掉安装/回退验证。** 理由：二·视角C把“APK同签名覆盖安装”列为必重测，收口第5步未列；覆盖失败会阻断回退（虚构假设，仅示意）。改法：把覆盖安装与回退安装列入门槛。（二·视角C、三）\n9. **结论：“都不是架构级障碍”过于绝对。** 理由：陈旧句柄涉及服务生命周期，端口同号涉及部署拓扑，不是逐字段实测能关闭。改法：单列生命周期/部署风险并给验证项；另材料不足：未载明否决角色与批准人。（二·视角D、三）",
+          "content_empty": false,
+          "tokens": 7171,
+          "credit": 0.64,
+          "credit_raw": null,
+          "suspicious": [],
+          "unflagged_hypothesis": []
+        }
+      },
+      "cross": {
+        "架构规范评审": {
+          "ok": true,
+          "sec": 55.2,
+          "model": "glm-5.4",
+          "finish": "stop",
+          "text": "## 终裁结论\n\n本轮 **11 条成立、7 条不成立、5 条未决**。\n\n---\n\n### ① 确认成立（双方都认或对方已无法反驳）\n\n1. 收口风险排序不完整：视角 D 的双启抢端口、8890/8893 端口同号、整包异常失效模式均未入排序，须合并四视角全部 P0/P1 后重排方可作下线依据（三；二·视角D）。\n2. 收口排序与建议路径自相不一致：路径第 2 步已含 REVID 校验与判活重建句柄，排序却仍以“偏移错误/数据冻结”为裸风险列出（三·建议路径第2步）。\n3. current_city 无 SDK 数据源属语义降级/产品决策，收口将其归入“实测和工程问题”是低估（二·视角A；三）。\n4. “完全去除 SimHub”与视角 B“冻结为兼容分支”的张力须由收口裁决，并区分“停止运行时依赖”与“物理下线删除”两阶段（背景与目标；二·视角B）。\n5. 双跑比对第 1 步须分轨执行：14 个 verified 字段走 CU/MMF 比对，4 个 unverified 字段按视角 C 独立造数定基线（三·建议路径第1步；二·视角C）。\n6. “何时下线 8889”缺独立量化门槛（最短双跑期、比对阈值、零回退观察窗），上线门槛不能替代（三；二·视角C/D）。\n7. 回滚窗口期内 protocol.js 相关测试与探针不得删除，且隐藏依赖残留（probe.html:36,128、serve_app.ps1:22）使“卸载后可回滚”未被论证（二·视角C；二·视角B）。\n8. 视角 D 前拓扑描述有误：按键注入已走 8894 完全脱离 SimHub，回滚范围无需恢复 SimHub 按键回注（一.3 vs 二·视角D）。\n9. trip_distance_km 语义待定（已行驶需派生）与双跑采样对齐两点需在比对前定口径（二·视角A）。\n10. 上线门槛“通过**或标注废弃**”允许无替代覆盖直接废弃测试，属放水口，须收紧为“有替代覆盖才可废弃”（二·视角C）。\n11. 首轮小结的前置条件清单遗漏回滚窗口测试保留与前拓扑修正两项，完整下线前置条件应为全量条目（双方确认疏漏）。\n\n### ② 确认不成立（含被材料原文推翻的）\n\n1. “风险⑤引用 state.js:13 的 800ms 回读超时”——800ms 出自视角 C 体感风险，不在收口排序⑤内，我方撤回（三；二·视角C）。\n2. 对方“逐字段验证未写容差”——材料已载明 nav≤1km/2min、满油门=100、0/1 与 0-8 边界，对方撤回（二·视角C）。\n3. 对方“锁屏抓屏/按键失效属新增风险”——属既有 key_server/PrintWindow 链路，非本次迁移新增失效面，对方撤回（一.3）。\n4. 对方“未说明替代覆盖”——改造清单已规划 protocol.js/state.js/tests 改 HTTP（天级），对方撤回（二·视角B）。\n5. 对方“收口‘实测和工程问题’过于绝对”——句柄重建、关冲突端口均为工程级处置，该批评不成立，对方撤回（三；二·视角D）。\n6. 对方对我首轮意见 4“直接判矛盾”的定性——原文标题即“自洽性存疑”且正文已含 C 方案改法，该定性被原文推翻（三·建议路径第1步）。\n7. 对方对我首轮意见 2“推出契约必不自洽”的反驳——原文为条件句（“否则”），对方反驳的是我不曾持有的立场（二·视角A；src/telemetry_schema.py）。\n\n### ③ 仍未决（需人拍板）\n\n1. current_city 是接受“改标起点”降级还是建坐标反查城市库——需产品签字，材料不足：城市库数据来源与反查精度要求（二·视角A）。\n2. dash 构建链冻结期限与物理删除触发条件——材料不足：冻结期与删除判据（二·视角B）。\n3. 下线量化阈值与观察期的具体数值——材料不足：双跑最短时长、比对误差容忍、零回退窗口（三）。\n4. 冒烟/长稳验证范围是否涵盖双启抢端口与端口同号场景——材料不足：冒烟范围定义（二·视角C；三·第5步）。\n5. 上线/下线决策的否决角色与批准人——材料不足：决策人（三）。",
+          "content_empty": false,
+          "tokens": 10459,
+          "credit": 3.86,
+          "credit_raw": null
+        },
+        "反方挑刺": {
+          "ok": true,
+          "sec": 91.0,
+          "model": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "text": "本轮终裁：7 条确认成立、1 条确认不成立、1 条仍未决。\n\n1. **确认成立**：风险排序未绑定 P0 一票否决，须把四视角全部 P0/P1（含陈旧句柄、双启抢端口、端口同号）合并后作为下线前置闸门（锚点：二·视角D、三）。\n2. **确认成立（限“整包异常被低估”）**：硬编码偏移且无 REVID 校验会整包异常，不是单字段错，收口归入实测工程问题属低估（锚点：二·视角A/D、三）。\n3. **确认成立**：current_city 为 SDK 无字段，改标“起点”属产品语义降级，须产品签字接受或建反查库，否则应列否决项（锚点：二·视角A/C、三）。\n4. **确认成立**：双跑比对须先定字段语义/单位与采样对齐，trip_distance_km 语义待定，CU 与 MMF“一致”不等于正确（锚点：二·视角A/C、三）。\n5. **确认不成立（仅锁屏项）**：按键已完全脱离 SimHub，锁屏抓屏/按键失效属既有链路，不构成本次新增失效面；双启/端口同号已归入第 1 条（锚点：一.3、二·视角D）。\n6. **确认成立**：回滚演练“一次”不充分，材料未载明触发条件、最大耗时与通过判据（锚点：二·视角C/D、三）。\n7. **确认成立**：门槛“通过或标注废弃”允许无替代覆盖直接废弃，须明确 HTTP 桥接替代覆盖项，未覆盖不得下线（锚点：二·视角C、三）。\n8. **确认成立**：二·视角C 列 APK 同签名覆盖安装为必重测，三第 5 步未显式列入，应补入门槛（锚点：二·视角C、三）。\n9. **仍未决**：材料未载明下线否决角色与批准人（材料不足：决策权限），需人拍板；三仅给建议路径（锚点：三、四）。",
+          "content_empty": false,
+          "tokens": 13459,
+          "credit": 1.22,
+          "credit_raw": null
+        }
+      },
+      "cross_rounds": [
+        {
+          "round": 1,
+          "kind": "质询",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 41.9,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "**总评：9 条中 3 条成立、5 条部分成立、1 条不成立（第 4 条核心论据有误）。**\n\n**1. 风险排序未绑定一票否决规则 —— 成立。**\n依据：三仅排序未定闸门；二·视角C 的“上线门槛”与二·视角D 的两项 P0（陈旧句柄、端口同号）均未写“未关闭即禁止下线”。决策依据缺否决规则是结构性缺口。\n\n**2. 整包异常被低估为字段级问题 —— 部分成立。**\n成立处：三的风险①确只写“偏移/量纲错误”，未单列“无 REVID 校验导致整包异常、无降级”这一失效模式（二·视角D P0 明载）。不成立处：三·建议路径第 2 步已含“加 REVID 校验 + 按 sdkActive/time 判活重建句柄”，即该风险在迁移路径中有处置，仅是排序未反映，非“被低估”而是“排序与路径不一致”。\n\n**3. “4 个未核实字段有结论”不等于可下线 —— 成立。**\n依据：二·视角A 明确 current_city 是 SDK 无字段的语义缺口；二·视角C 给出的两条出路（改标“起点”/坐标反查）均非实测可闭合，属产品决策。三将其统一归入“实测和工程问题”确属口径错误。\n\n**4. 双跑比对缺判定口径 —— 部分成立，核心论据不成立。**\n不成立处：“未写容差”与材料相悖——二·视角C 已给出逐字段容差（nav 误差≤1km/2min、满油门=100、0/1 与 0-8 边界等），“一致地错”也有接单对照 Route Advisor、对照路牌仪表等外部基准兜底。成立处：trip_distance_km 语义确在二·视角A 标注“待定”，语义未定前该字段双跑比对无意义，采样对齐（CU 帧频 vs 500ms 轮询）材料确未载明。故仅 trip 语义与采样对齐两点成立。\n\n**5. 锁屏、双启、端口冲突被低估 —— 部分成立。**\n成立处：guard 与 VBS 双启抢端口、端口同号确未进三的排序，而二·视角D 列为 P0/P1。不成立处：锁屏抓屏/按键失效在按键链（已脱离 SimHub，见一·1 第 3 项）中本已存在，不是本次去除 SimHub 新增的失效面，将其作为下线 SimHub 的验证项属于范围扩张。\n\n**6. 回滚演练“一次”不足为凭 —— 成立。**\n依据：二·视角C 门槛仅写“回滚演练一次”；回滚依赖清单（二·视角C 回滚方案、二·视角D 迁移步骤第 5 步）均未载回滚时限、通过判据、触发条件，材料确无此三项。隐藏依赖残留（probe.html、serve_app.ps1:22，二·视角B）也使“卸载后可回滚”未被论证。\n\n**7. 测试链塌陷被降级处理 —— 部分成立。**\n不成立处：替代覆盖并非无规划——二·视角B 改造清单含“protocol.js/state.js/tests 改 HTTP，天级”。成立处：二·视角C 门槛写“测试通过**或标注废弃**”，允许无替代覆盖直接废弃下线，该口径确为放水口；三·第 5 步也只写“冒烟+长稳”。\n\n**8. 漏掉安装/回退验证 —— 部分成立。**\n成立处：三·建议路径确未显式列入“APK 同签名覆盖安装”（二·视角C 必重测项）。不成立处：该项已在二·视角C 的门槛体系内，收口第 5 步“冒烟”是否涵盖，材料不足：冒烟范围定义。“覆盖失败阻断回退”系其自注的虚构推演，不作依据。\n\n**9. “都不是架构级障碍”过于绝对 —— 部分成立。**\n不成立处：三原文是“实测**和工程**问题”，陈旧句柄（句柄重建）、端口同号（关闭冲突端口）在二·视角D 均已有工程级处置建议，称其非架构级障碍可自洽。成立处：三的排序①—⑤确实全部落在实测/体感维度，两项 P0 工程风险未入排序，“排序与结论口径不一致”的批评有效；“否决角色与批准人”确属材料未载明项，作为下线决策依据是实质缺口。",
+              "content_empty": false,
+              "tokens": 6470,
+              "credit": 2.37,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 87.9,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "1. **成立**（三；二·视角D）：收口排序仅5项，视角D另列P0端口同号、guard/VBS双启抢端口、P1锁屏抓屏/按键失效均未入排序；以残缺清单作下线判据不成立。改法：合并四视角全部P0/P1后再排。\n\n2. **部分成立**（一.1；二·视角A/C；三）：A标current_city“SDK无此字段、需替代方案”，C给“改标起点/坐标推算”，确非纯实测，收口归工程问题有低估；但材料未说架构级障碍，城市库来源/精度未载明只能记“材料不足”，不能推出18字段契约必不自洽。改法：产品签字接受降级或建库并定精度。\n\n3. **部分成立**（背景与目标；二·视角B；三）：B明说dash构建链对APK零运行时依赖，“冻结兼容分支”不必然违背“去除运行时依赖”；但收口未区分“停运行时依赖”与“物理删除/冻结期限”，下线判据缺口径（材料不足：冻结期限与删除触发条件）。改法：分两阶段写明。\n\n4. **部分成立**（一.1；三建议路径1、4；二·视角C）：4个verified=False字段不能当比对基线成立，第1步“18字段逐字段比对”会被误读；但材料第4步已列逐字段游戏内造数实测，非完全缺失。改法：第1步限定14个verified字段比对，4个unverified按C方案独立造数。\n\n5. **不成立**（三风险⑤；二·视角C体感风险；一.3）：收口风险⑤只写“500ms步进和启动顺序的体感下降”，并未引用state.js:13的800ms回读超时；该句在视角C，不能据此判排序⑤依据不自洽。若要挑，应改C表述或单列，不落在风险⑤。\n\n6. **成立**（三建议路径5；二·视角C上线门槛；二·视角D迁移步骤）：材料只有“30min长稳+回滚演练后关自启卸载”“确认无8889依赖后卸载”，未给双跑最短时长、字段比对误差阈值、灰度观察期、零回退窗口；上线门槛不能替代下线门槛。改法：补独立下线门槛。\n\n7. **成立**（二·视角C回滚方案/失效面/上线门槛；二·视角B改造清单）：回滚靠恢复bridge.js 8889 WS+重部署dash，而test_core约8项标“随protocol.js废弃”、回滚演练仅“一次”；未定义演练时点及回滚窗口内测试保留，灰度中后期回滚验证手段可能消失。改法：演练覆盖双跑期末，窗口内不删test_core。\n\n8. **成立**（一.3；二·视角D拓扑（前））：D前拓扑写“SimHub 8889 WS+dash+按键回注”，但一.3已核实按键走key_server 8894、完全脱离SimHub；现状描述错误会误导回滚范围。改法：前拓扑改为“按键已剥离，仅遥测+dash走SimHub”。\n\n9. **部分成立**（三；二·视角C/D）：总体“方向成立、作为下线依据需补齐”成立；但其补齐清单未含第7条回滚窗口测试保留与第8条前拓扑修正，且第3/4条应改为“口径未定义/限定14字段比对”而非直接判矛盾。",
+              "content_empty": false,
+              "tokens": 12010,
+              "credit": 1.17,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 2,
+          "kind": "回应",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 32.1,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 回应\n\n**1. 接受。** 无异议。对方改法（合并四视角全部 P0/P1 后再排）与我首轮意见 1 的改法一致，锚点三、二·视角D 相同。\n\n**2. 部分接受。**\n- 接受部分：对方同意“收口将其归入实测工程问题是低估”（二·视角A/C、三），这是我意见 2 的核心，双方一致。\n- 反驳部分：对方称我“推出 18 字段契约必不自洽”属误读。我的原文是条件句——“此项需产品侧明确签字（接受降级 or 建反查库），**否则** 18 字段契约本身不自洽”。逻辑是：契约（src/telemetry_schema.py）承诺 current_city 字段，而 SDK 无此数据源，若不做产品裁决，契约与数据源的不自洽是确定推论，不是无据假设。对方自己的改法（“产品签字接受降级或建库”）恰恰以承认该条件关系为前提。另我从未称此项为“架构级障碍”，原文明确写“这是语义降级/产品决策”，对方的该处反驳针对的是我不曾持有的立场。\n\n**3. 部分接受。** 接受措辞修正：“冻结兼容分支”与“完全去除”的冲突实为收口未区分阶段（口径未定义），非直接逻辑矛盾——我原文的落点也是“收口判断未裁决两者”“未区分停止运行时依赖与物理下线两阶段”，与对方改法（分两阶段写明）一致。但需指出：背景与目标原文写的是“**完全**去除 SimHub”，字面与“冻结为兼容分支”（二·视角B）确有张力，需要收口裁决才能消解——这一“需裁决”的判断维持不变。\n\n**4. 部分接受。**\n- 接受部分：对方改法（第 1 步限定 14 个 verified 字段比对，4 个 unverified 按视角 C 方案独立造数）与我首轮意见 4 的改法完全相同，无分歧。\n- 反驳部分：对方称我“直接判矛盾”并强调“第 4 步已列实测，非完全缺失”，两处均误读原文。我的标题是“路径第 1 步**自洽性存疑**”，正文明确写了“仍需独立造数实测（**视角 C 已有逐字段方案**）”——我从未称实测方案缺失，意见指向的是第 1 步“18 字段逐字段比对”的表述会被执行方误读为全部可比对。对方的“不成立处”反驳的是我不曾主张的内容。\n\n**5. 接受。** 对方判得对。我首轮意见 5 称“排序⑤引用 800ms 回读超时（state.js:13）”，核对原文：三的风险⑤仅写“500ms 步进和启动顺序的体感下降”，800ms 回读超时出自二·视角C 体感风险，不在收口排序内。我把视角 C 的表述误挂到收口排序⑤上，该条意见的依据不成立，撤回。对方建议（如要挑应改 C 表述、不落在风险⑤）正确。\n\n**6. 接受。** 无异议。锚点一致（三建议路径 5、二·视角C 上线门槛、二·视角D 迁移步骤），改法一致（补独立下线门槛）。\n\n**7. 接受。** 无异议。对方补充的“隐藏依赖残留（probe.html、serve_app.ps1:22）使卸载后可回滚未被论证”是对我意见 7 的有效加强，采纳。\n\n**8. 接受。** 无异议。锚点一致（一.3 vs 二·视角D 拓扑（前）），改法一致。\n\n**9. 部分接受。**\n- 接受部分：我首轮小结的“需补齐清单”确实只列了意见 1、2、3、4、6，遗漏了意见 7（回滚窗口内测试保留）与意见 8（前拓扑修正），这是小结清单的疏漏，接受指正——完整的下线前置条件应含全部八条。\n- 反驳部分：对方称第 4 条应改为“限定 14 字段比对而非直接判矛盾”——如第 4 条回应所述，我原文标题即“自洽性存疑”且正文已含“14 字段比对 + 4 字段独立实测”的改法，对方的修正方向与我原意一致，但“我直接判矛盾”的定性不成立。第 3 条的措辞修正按第 3 条回应处理。\n\n## 净结论\n\n九条中：五条完全接受（1、5、6、7、8），其中第 5 条为我方实质错误、已撤回；四条部分接受（2、3、4、9），分歧均集中在对方对我原文措辞的定性（“必不自洽”“判矛盾”“称缺失”）上，实质改法双方无分歧。首轮意见的可行立场收敛为：收口判断可作技术可行性依据，作下线 8889 决策依据前需补齐——完整 P0/P1 合并排序、current_city 产品裁决、冻结/删除两阶段口径、14+4 字段分轨比对策略、量化下线门槛、回滚窗口内测试保留与前拓扑修正。",
+              "content_empty": false,
+              "tokens": 8887,
+              "credit": 2.8,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 8.1,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "总回应：9 条中 5 条接受、4 条部分接受、0 条反驳；首轮第 4、5 条有两处表述被对方材料锚点纠正，撤回相应措辞。\n\n1. **接受**（三；二·视角D P0/二·视角C 上线门槛）。对方判定与我首轮一致，无补充；保留改法“P0 关闭设为下线前置闸门”。\n\n2. **部分接受**（三·建议路径第2步；二·视角D P0）。接受“排序与路径不一致”这一更准确定性——建议路径第2步确含 REVID 校验与判活重建句柄；保留成立处：三的风险①未单列整包异常失效模式。\n\n3. **接受**（二·视角A current_city“SDK无此字段”、二·视角C 两条出路）。对方判定成立，改法“产品签字确认降级否则列否决项”不变。\n\n4. **部分接受，并撤回“未写容差”**（二·视角C 逐字段验证：nav≤1km/2min、满油门=100、0/1 与 0-8 边界）。容差确已载明，我首轮该措辞系误读，撤回；保留 trip_distance_km 语义（二·视角A“待定”）与采样对齐两点。\n\n5. **部分接受，撤回首轮“锁屏”项**（一.3 第3项：按键已完全脱离 SimHub）。锁屏抓屏/按键失效属既有 key_server/PrintWindow 链路，非本次新增失效面，作为下线验证项确属范围扩张，撤回；保留双启抢端口与端口同号未入三的排序（二·视角D P0/P1）。\n\n6. **接受**（二·视角C 门槛“回滚演练一次”；二·视角B 隐藏依赖 probe.html、serve_app.ps1:22）。对方判定成立，补齐时限/判据/触发条件的要求不变。\n\n7. **部分接受**（二·视角B 改造清单“protocol.js/state.js/tests 改 HTTP，天级”）。替代覆盖确有规划，我首轮“未说明替代覆盖”表述过强，撤回；保留成立处：二·视角C 门槛“通过**或标注废弃**”允许无覆盖直接废弃，属放水口。\n\n8. **部分接受**（二·视角C 必重测项；三·第5步）。接受“该项已在 C 门槛体系内”；保留三·收口第5步未显式列入，且材料不足：冒烟范围定义，故“是否涵盖”无法判定。\n\n9. **部分接受，撤回“过于绝对”**（三“实测和工程问题”；二·视角D 工程级处置建议）。句柄重建、关冲突端口均为工程处置，称非架构级可自洽，撤回绝对化批评；保留排序①—⑤全落实测/体感、两项 P0 未入排序的口径不一致，及材料不足：否决角色与批准人。",
+              "content_empty": false,
+              "tokens": 7511,
+              "credit": 0.29,
+              "credit_raw": null
+            }
+          }
+        },
+        {
+          "round": 3,
+          "kind": "终裁",
+          "items": {
+            "架构规范评审": {
+              "ok": true,
+              "sec": 55.2,
+              "model": "glm-5.4",
+              "finish": "stop",
+              "text": "## 终裁结论\n\n本轮 **11 条成立、7 条不成立、5 条未决**。\n\n---\n\n### ① 确认成立（双方都认或对方已无法反驳）\n\n1. 收口风险排序不完整：视角 D 的双启抢端口、8890/8893 端口同号、整包异常失效模式均未入排序，须合并四视角全部 P0/P1 后重排方可作下线依据（三；二·视角D）。\n2. 收口排序与建议路径自相不一致：路径第 2 步已含 REVID 校验与判活重建句柄，排序却仍以“偏移错误/数据冻结”为裸风险列出（三·建议路径第2步）。\n3. current_city 无 SDK 数据源属语义降级/产品决策，收口将其归入“实测和工程问题”是低估（二·视角A；三）。\n4. “完全去除 SimHub”与视角 B“冻结为兼容分支”的张力须由收口裁决，并区分“停止运行时依赖”与“物理下线删除”两阶段（背景与目标；二·视角B）。\n5. 双跑比对第 1 步须分轨执行：14 个 verified 字段走 CU/MMF 比对，4 个 unverified 字段按视角 C 独立造数定基线（三·建议路径第1步；二·视角C）。\n6. “何时下线 8889”缺独立量化门槛（最短双跑期、比对阈值、零回退观察窗），上线门槛不能替代（三；二·视角C/D）。\n7. 回滚窗口期内 protocol.js 相关测试与探针不得删除，且隐藏依赖残留（probe.html:36,128、serve_app.ps1:22）使“卸载后可回滚”未被论证（二·视角C；二·视角B）。\n8. 视角 D 前拓扑描述有误：按键注入已走 8894 完全脱离 SimHub，回滚范围无需恢复 SimHub 按键回注（一.3 vs 二·视角D）。\n9. trip_distance_km 语义待定（已行驶需派生）与双跑采样对齐两点需在比对前定口径（二·视角A）。\n10. 上线门槛“通过**或标注废弃**”允许无替代覆盖直接废弃测试，属放水口，须收紧为“有替代覆盖才可废弃”（二·视角C）。\n11. 首轮小结的前置条件清单遗漏回滚窗口测试保留与前拓扑修正两项，完整下线前置条件应为全量条目（双方确认疏漏）。\n\n### ② 确认不成立（含被材料原文推翻的）\n\n1. “风险⑤引用 state.js:13 的 800ms 回读超时”——800ms 出自视角 C 体感风险，不在收口排序⑤内，我方撤回（三；二·视角C）。\n2. 对方“逐字段验证未写容差”——材料已载明 nav≤1km/2min、满油门=100、0/1 与 0-8 边界，对方撤回（二·视角C）。\n3. 对方“锁屏抓屏/按键失效属新增风险”——属既有 key_server/PrintWindow 链路，非本次迁移新增失效面，对方撤回（一.3）。\n4. 对方“未说明替代覆盖”——改造清单已规划 protocol.js/state.js/tests 改 HTTP（天级），对方撤回（二·视角B）。\n5. 对方“收口‘实测和工程问题’过于绝对”——句柄重建、关冲突端口均为工程级处置，该批评不成立，对方撤回（三；二·视角D）。\n6. 对方对我首轮意见 4“直接判矛盾”的定性——原文标题即“自洽性存疑”且正文已含 C 方案改法，该定性被原文推翻（三·建议路径第1步）。\n7. 对方对我首轮意见 2“推出契约必不自洽”的反驳——原文为条件句（“否则”），对方反驳的是我不曾持有的立场（二·视角A；src/telemetry_schema.py）。\n\n### ③ 仍未决（需人拍板）\n\n1. current_city 是接受“改标起点”降级还是建坐标反查城市库——需产品签字，材料不足：城市库数据来源与反查精度要求（二·视角A）。\n2. dash 构建链冻结期限与物理删除触发条件——材料不足：冻结期与删除判据（二·视角B）。\n3. 下线量化阈值与观察期的具体数值——材料不足：双跑最短时长、比对误差容忍、零回退窗口（三）。\n4. 冒烟/长稳验证范围是否涵盖双启抢端口与端口同号场景——材料不足：冒烟范围定义（二·视角C；三·第5步）。\n5. 上线/下线决策的否决角色与批准人——材料不足：决策人（三）。",
+              "content_empty": false,
+              "tokens": 10459,
+              "credit": 3.86,
+              "credit_raw": null
+            },
+            "反方挑刺": {
+              "ok": true,
+              "sec": 91.0,
+              "model": "deepseek-v4.1-flash",
+              "finish": "stop",
+              "text": "本轮终裁：7 条确认成立、1 条确认不成立、1 条仍未决。\n\n1. **确认成立**：风险排序未绑定 P0 一票否决，须把四视角全部 P0/P1（含陈旧句柄、双启抢端口、端口同号）合并后作为下线前置闸门（锚点：二·视角D、三）。\n2. **确认成立（限“整包异常被低估”）**：硬编码偏移且无 REVID 校验会整包异常，不是单字段错，收口归入实测工程问题属低估（锚点：二·视角A/D、三）。\n3. **确认成立**：current_city 为 SDK 无字段，改标“起点”属产品语义降级，须产品签字接受或建反查库，否则应列否决项（锚点：二·视角A/C、三）。\n4. **确认成立**：双跑比对须先定字段语义/单位与采样对齐，trip_distance_km 语义待定，CU 与 MMF“一致”不等于正确（锚点：二·视角A/C、三）。\n5. **确认不成立（仅锁屏项）**：按键已完全脱离 SimHub，锁屏抓屏/按键失效属既有链路，不构成本次新增失效面；双启/端口同号已归入第 1 条（锚点：一.3、二·视角D）。\n6. **确认成立**：回滚演练“一次”不充分，材料未载明触发条件、最大耗时与通过判据（锚点：二·视角C/D、三）。\n7. **确认成立**：门槛“通过或标注废弃”允许无替代覆盖直接废弃，须明确 HTTP 桥接替代覆盖项，未覆盖不得下线（锚点：二·视角C、三）。\n8. **确认成立**：二·视角C 列 APK 同签名覆盖安装为必重测，三第 5 步未显式列入，应补入门槛（锚点：二·视角C、三）。\n9. **仍未决**：材料未载明下线否决角色与批准人（材料不足：决策权限），需人拍板；三仅给建议路径（锚点：三、四）。",
+              "content_empty": false,
+              "tokens": 13459,
+              "credit": 1.22,
+              "credit_raw": null
+            }
+          }
+        }
+      ]
+    }
+  }
+}

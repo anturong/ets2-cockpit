@@ -1,0 +1,61 @@
+闸2 存疑（轮次 0）：小问2称“除 current_city 外，18 个遥测字段”，但材料列出的遥测字段总数为18个，排除 current_city 后应为17个，评审对象表述不清。；小问5称“四视角给出的风险优先级排序”，材料中完整的风险排序出现在“调度方收口判断”，四视角分别列出高风险、P0/P1、体感风险等分散结论，需明确评审对象。
+闸2 存疑（轮次 1）：小问3只评审“坐标+城市库反查兜底”，遗漏材料中 current_city 的另一关键替代检查点：QA 明确提出城际任务仅有 citySrc/Dst 时可改标为“起点”或按坐标推算；核心问题要求判断 current_city 替代方案整体是否可接受，拆题范围过窄。
+生效入口：planner ｜ 问题 6 条 ｜ 材料 6433 字 ｜ 角色 架构规范评审,反方挑刺,新人可用性 ｜ 模型 default ｜ 交叉复核 开 3 轮(约 36 次调用)
+[OK] q1 架构规范评审  24.2s  finish=stop  tokens=4822  credit=1.65
+[OK] q1 新人可用性  32.1s  finish=stop  tokens=7684  credit=0
+[OK] q1 反方挑刺  36.8s  finish=length  tokens=9419  credit=0.95
+[OK] 交叉R1(质询) 架构规范评审  29.7s  finish=stop  credit=2.04
+[OK] 交叉R1(质询) 反方挑刺  37.7s  finish=stop  credit=1.13
+[OK] 交叉R2(回应) 架构规范评审  19.0s  finish=stop  credit=1.57
+[OK] 交叉R2(回应) 反方挑刺  11.5s  finish=stop  credit=0.42
+[OK] 交叉R3(终裁) 架构规范评审  39.4s  finish=stop  credit=3.13
+[OK] 交叉R3(终裁) 反方挑刺  34.2s  finish=stop  credit=1.1
+[OK] q2 反方挑刺  35.7s  finish=length  tokens=9430  credit=0.84
+[OK] q2 架构规范评审  66.3s  finish=stop  tokens=7077  credit=3.17
+[FAIL] q2 新人可用性  0s  finish=None  tokens=None  credit=None
+[OK] 交叉R1(质询) 架构规范评审  21.0s  finish=stop  credit=1.86
+[OK] 交叉R1(质询) 反方挑刺  22.1s  finish=stop  credit=0.78
+[OK] 交叉R2(回应) 架构规范评审  47.7s  finish=stop  credit=3.41
+[OK] 交叉R2(回应) 反方挑刺  24.3s  finish=stop  credit=1.1
+[OK] 交叉R3(终裁) 架构规范评审  63.6s  finish=stop  credit=3.87
+[OK] 交叉R3(终裁) 反方挑刺  28.8s  finish=stop  credit=1.15
+[OK] q3 架构规范评审  15.4s  finish=stop  tokens=4635  credit=1.06
+[OK] q3 新人可用性  34.0s  finish=stop  tokens=7068  credit=0
+[OK] q3 反方挑刺  41.5s  finish=stop  tokens=9074  credit=0.9
+[OK] 交叉R1(质询) 架构规范评审  38.5s  finish=stop  credit=2.37
+[OK] 交叉R1(质询) 反方挑刺  12.3s  finish=stop  credit=0.37
+[OK] 交叉R2(回应) 架构规范评审  16.3s  finish=stop  credit=1.71
+[OK] 交叉R2(回应) 反方挑刺  19.0s  finish=stop  credit=0.53
+[OK] 交叉R3(终裁) 架构规范评审  47.9s  finish=stop  credit=3.07
+[OK] 交叉R3(终裁) 反方挑刺  45.3s  finish=stop  credit=1.14
+[OK] q4 架构规范评审  27.9s  finish=stop  tokens=5180  credit=1.89
+[OK] q4 反方挑刺  33.1s  finish=length  tokens=9420  credit=0.95
+[OK] q4 新人可用性  40.2s  finish=stop  tokens=8510  credit=0
+[OK] 交叉R1(质询) 架构规范评审  29.4s  finish=stop  credit=1.99
+[OK] 交叉R1(质询) 反方挑刺  18.7s  finish=stop  credit=0.58
+[OK] 交叉R2(回应) 架构规范评审  37.2s  finish=stop  credit=2.58
+[OK] 交叉R2(回应) 反方挑刺  21.4s  finish=stop  credit=0.6
+[OK] 交叉R3(终裁) 架构规范评审  56.3s  finish=stop  credit=3.72
+[OK] 交叉R3(终裁) 反方挑刺  61.6s  finish=stop  credit=0.91
+[OK] q5 架构规范评审  20.6s  finish=stop  tokens=4805  credit=1.64
+[OK] q5 新人可用性  24.1s  finish=stop  tokens=6752  credit=0
+[OK] q5 反方挑刺  37.4s  finish=stop  tokens=8438  credit=0.81
+[OK] 交叉R1(质询) 架构规范评审  56.5s  finish=stop  credit=2.93
+[OK] 交叉R1(质询) 反方挑刺  47.3s  finish=stop  credit=0.67
+[OK] 交叉R2(回应) 架构规范评审  13.0s  finish=stop  credit=1.72
+[OK] 交叉R2(回应) 反方挑刺  29.4s  finish=stop  credit=0.51
+[OK] 交叉R3(终裁) 架构规范评审  26.4s  finish=stop  credit=2.32
+[OK] 交叉R3(终裁) 反方挑刺  78.9s  finish=stop  credit=1.16
+[OK] q6 新人可用性  28.2s  finish=stop  tokens=7011  credit=0
+[OK] q6 架构规范评审  36.4s  finish=stop  tokens=5332  credit=2
+[OK] q6 反方挑刺  58.2s  finish=stop  tokens=7171  credit=0.64
+[OK] 交叉R1(质询) 架构规范评审  41.9s  finish=stop  credit=2.37
+[OK] 交叉R1(质询) 反方挑刺  87.9s  finish=stop  credit=1.17
+[OK] 交叉R2(回应) 架构规范评审  32.1s  finish=stop  credit=2.8
+[OK] 交叉R2(回应) 反方挑刺  8.1s  finish=stop  credit=0.29
+[OK] 交叉R3(终裁) 架构规范评审  55.2s  finish=stop  credit=3.86
+[OK] 交叉R3(终裁) 反方挑刺  91.0s  finish=stop  credit=1.22
+⚠ 被截断（finish=length）：q1/反方挑刺、q2/反方挑刺、q4/反方挑刺
+
+落盘：D:/RAID_NAS备份/x/欧卡中控/评审/轮次3-去SimHub/正式\review_20261204-184128.json / .md
+实扣积分合计：78.650 ｜名义原价 1.710

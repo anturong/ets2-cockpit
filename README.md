@@ -1,8 +1,10 @@
 # 欧卡中控 · ETS2Hub
 
-把桌面 HTML 原型（6 视图）移植为对接 SimHub 的安卓平板 ETS2/ATS 中控系统。
+把桌面 HTML 原型（6 视图）移植为安卓平板 ETS2/ATS 中控系统。
 
-**核心结论**：SimHub dashboard 按钮 `SimulatedKey` 回注链路已端到端实测通过（2026-12-04 09:23，捕获 F6）。团队按接口契约并行开发，产物已部署到本机 SimHub 9.13.9 并验证被服务端识别加载。
+> **2026-12-04 去 SimHub 改造（v0.2.6）**：运行时已完全脱离 SimHub。遥测直读 SCS SDK 共享内存（`Local\SCSTelemetry`，经 8890 HTTP 输出 18 业务字段），按键走 8894（Interception/SendInput），后视走 MediaMTX，地图走 SDK 坐标。SimHub 仅为历史兼容产物，不再是运行依赖。详见 `评审/轮次3-去SimHub/评审收口报告.md`。
+
+**核心结论**：去 SimHub 专家团评审（glm-5.4 / deepseek-v4.1-flash / hy4flash-free，6 问×3 路+3 轮交叉）判定技术方向可行；18 字段偏移已对照官方 `scs-telemetry-common.hpp`（REVID 12）逐项核验，修复了城市字段偏移错位（旧 `cityDst@2620` 实为 cargo → 正确 `cityDst@2748`、`citySrc@3004`）。
 
 ---
 
@@ -72,12 +74,13 @@ python -m unittest discover -s tests -v
 | 平板 APK v0.1.1 | ✅ 正式签名版已编译安装；真机验证：握手 ready / CU 帧到 / uid 3·4·5·13·14·15 可见 |
 | 后视真实视频流 | ✅ v0.2.4 已接入成品：MediaMTX WHEP → WebRTC → 后视主镜播放；实测 H264 1280×720@30，断流恢复 SVG 示意并显示"后视离线"，WebRTC 不可用自动回退内置播放页 iframe |
 
-## 4. 已知限制
+## 4. 已知限制（去 SimHub 后）
 
-1. **视图切换**：dash 的 6 个 Screen 之间靠 SimHub 运行时翻页（`actionTriggered|7` 下一页 / `|6` 上一页，由滑动手势或方向键触发）。djson 里的 64 个"导航按钮"是视觉占位，点击不会切页——需后续加 SimHub JS 扩展把按钮点击映射到 `actionTriggered`，或改用平板浏览器的滑动手势。
-2. **属性未验证**：`fuel_pct`、`trip_distance_km`、`current_city`、`lights_on` 4 个字段的 SimHub 属性路径未在本机确认，已标 `verified: False` 并提供 fallback。详见 `docs/01-架构设计.md` 第 7 节 15 项未决。
-3. **键位需按玩家自定义调整**：ETS2 默认键位因版本/玩家配置差异大，14 个动作的 VK 是参考值，需按自己的游戏键位表改 `src/keymap.py` 后重新构建。
-4. **热源**：遥测显示依赖 ETS2 运行时 SimHub 插件，游戏未启动所有数值显示 fallback。
+1. **视图切换**：成品 APK 的 6 视图由 `dashboard.html` 本地 JS 切换（`views` 映射），不依赖 SimHub 翻页。`app/core/protocol.js` 的 `actionTriggered` 是历史兼容产物，成品页未加载。
+2. **current_city 语义降级**：SDK 无"当前城市"字段，目前 `current_city` 填 `citySrc`（任务起点），驶离起点后显示不准确。待产品拍板：建城市库坐标反查 / 改标"起点" / 显示 `—`。这是专家团评审列出的下线否决项之一。
+3. **4 字段口径待实测**：`fuel_pct` / `trip_distance_km` / `damage_pct` / `lights_on` 的 SDK 单位与合成口径已对照头文件给出实现，但需游戏内造数实测确认（详见 `评审/轮次3-去SimHub/评审收口报告.md`）。
+4. **键位需按玩家自定义调整**：ETS2 默认键位因版本/玩家配置差异大，14 个动作的键位是参考值，需按自己的游戏键位表调整 `tools/key_server.py` 的 `KEYS`。
+5. **热源**：遥测显示依赖 ETS2 运行时的 scs-telemetry 插件（`scs-telemetry.dll`），游戏未启动或服务未起时所有数值显示 fallback，`online:false`。新增 `/health` 端点可一键探测 8890/8893/8894/8554/8891。
 
 ## 5. 修改指南
 
