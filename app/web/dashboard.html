@@ -734,16 +734,7 @@ body{
             <section class="view" id="v-radio">
               <div class="pagetitle"><span class="h">电台</span><span class="s">FM 天线 · 信号良好</span></div>
               <div class="radiogrid">
-                <div class="stlist">
-                  <button class="stitem on"><b>NDR 1</b><span>Niedersachsen · 88.6</span></button>
-                  <button class="stitem"><b>WDR 2</b><span>Rheinland · 92.4</span></button>
-                  <button class="stitem"><b>Radio Bob!</b><span>Rock · 96.8</span></button>
-                  <button class="stitem"><b>Bayern 3</b><span>Bayern · 101.2</span></button>
-                  <button class="stitem"><b>Antenne</b><span>Niedersachsen · 104.6</span></button>
-                  <button class="stitem"><b>NDR Info</b><span>Nachrichten · 92.0</span></button>
-                  <button class="stitem"><b>Deutschlandfunk</b><span>Kultur · 89.4</span></button>
-                  <button class="stitem"><b>USB 音频</b><span>已连接 · 挂车线束</span></button>
-                </div>
+                <div class="stlist" id="radioStations"></div>
                 <div class="nowbig">
                   <div class="npwrap">
                     <div class="cover">
@@ -763,22 +754,23 @@ body{
                       <span class="covtag">AUTOBAHN</span>
                     </div>
                     <div class="npmeta">
-                      <span class="amb">正在播放 · NDR 1 · FM 88.6</span>
-                      <b>Autobahn</b>
-                      <span class="by">Kraftwerk · 1974 · 电台版</span>
+                      <span class="amb" id="radioStatus">未选择电台</span>
+                      <b id="radioTitle">—</b>
+                      <span class="by" id="radioSub">选择一个电台开始播放</span>
                       <div class="bigwave" id="bigwave"></div>
                       <div class="bigprog"><i id="bigbar"></i></div>
                       <div class="nprow"><span>2:01</span><span>3:04</span></div>
                       <div class="bigctl">
-                        <button aria-label="上一首"><svg viewBox="0 0 24 24"><use href="#i-prev" xlink:href="#i-prev" stroke="currentColor"/></svg></button>
+                        <button id="radioPrev" aria-label="上一台"><svg viewBox="0 0 24 24"><use href="#i-prev" xlink:href="#i-prev" stroke="currentColor"/></svg></button>
                         <button class="bigplay" id="bigPlay" aria-label="播放或暂停"><svg viewBox="0 0 24 24"><use href="#i-pause" xlink:href="#i-pause" stroke="currentColor"/></svg></button>
-                        <button aria-label="下一首"><svg viewBox="0 0 24 24"><use href="#i-next" xlink:href="#i-next" stroke="currentColor"/></svg></button>
+                        <button id="radioNext" aria-label="下一台"><svg viewBox="0 0 24 24"><use href="#i-next" xlink:href="#i-next" stroke="currentColor"/></svg></button>
                       </div>
                     </div>
                   </div>
                   <div class="srcrow">
                     <span class="src on">电台</span><span class="src">蓝牙</span><span class="src">USB</span>
-                    <span class="aux">AUX 输出 · 24 W · 立体声</span>
+                    <button class="src" id="radioAdd" title="添加自定义电台">+ 添加电台</button>
+                    <span class="aux">音量 <input id="radioVol" type="range" min="0" max="100" value="70" style="vertical-align:middle;width:90px"></span>
                   </div>
                 </div>
               </section>
@@ -1060,17 +1052,8 @@ body{
       b.setAttribute("aria-pressed", "true");
     });
   });
-  document.querySelectorAll(".stitem, .src").forEach(function(b){
-    b.addEventListener("click", function(){
-      b.parentNode.querySelectorAll(".stitem, .src").forEach(function(x){ x.classList.remove("on"); });
-      b.classList.add("on");
-    });
-  });
-
-  var bigPlay = document.getElementById("bigPlay");
-  if(bigPlay){
-    bigPlay.addEventListener("click", function(){ setPlaying(!playing); });
-  }
+  // 播放控制与电台列表由 radio.js 接管
+  setPlaying(false);
 })();
 </script>
 <script>
@@ -1386,5 +1369,6 @@ body{
 <script src="bridge.js"></script>
 <script src="rearview.js"></script>
 <script src="map.js"></script>
+<script src="radio.js"></script>
 </body>
 </html>
