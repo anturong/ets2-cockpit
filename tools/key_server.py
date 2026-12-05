@@ -103,6 +103,16 @@ KEYS = {
     "down":       (0x28, True),
     "leftarrow":  (0x25, True),
     "rightarrow": (0x27, True),
+    # 相机视角（数字键 1-8）与后视镜（F2）
+    "cam1":       (0x31, False),
+    "cam2":       (0x32, False),
+    "cam3":       (0x33, False),
+    "cam4":       (0x34, False),
+    "cam5":       (0x35, False),
+    "cam6":       (0x36, False),
+    "cam7":       (0x37, False),
+    "cam8":       (0x38, False),
+    "f2":         (0x71, False),   # F2 后视镜循环
 }
 
 HELD = set()
