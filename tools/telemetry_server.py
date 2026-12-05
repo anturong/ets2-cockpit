@@ -160,14 +160,18 @@ def get_state():
         if t != STATE["last_time"]:
             STATE["last_time"] = t
             STATE["last_change"] = now
-        stale = (now - STATE["last_change"]) > STALE_SEC
+        paused = bool(raw.get("paused"))
+        # 游戏在车库/菜单暂停时 time 本就不推进，属合法状态，
+        # 不能按 time 停滞判 stale，否则会把车库误报成"游戏重启或崩溃"。
+        # 真崩溃/退出时共享内存句柄失效，会在上面的 except 分支直接判离线。
+        stale = False if paused else (now - STATE["last_change"]) > STALE_SEC
         online = bool(raw.get("sdkActive")) and not stale and STATE["rev_ok"]
 
         out = build_business(raw)
         out.update({
             "online": online,
             "sdkActive": bool(raw.get("sdkActive")),
-            "paused": bool(raw.get("paused")),
+            "paused": paused,
             "revision": raw.get("revision"),
             "gameMajor": raw.get("gameMajor"),
             "gameMinor": raw.get("gameMinor"),
