@@ -10,6 +10,8 @@ import sys
 import time
 import urllib.request
 
+from test_config import telemetry_url
+
 u = ctypes.windll.user32
 BASE = "D:/RAID_NAS备份/x/欧卡中控/tools"
 HWND = 1182134
@@ -28,7 +30,7 @@ KEYS = {
 
 
 def snap():
-    with urllib.request.urlopen("http://127.0.0.1:8890/telemetry", timeout=3) as r:
+    with urllib.request.urlopen(telemetry_url(), timeout=3) as r:
         d = json.load(r)
     return "spd=%7.2f gear=%3s x=%9.2f z=%9.2f rotY=%.4f" % (
         d["speed_kmh"], d["gear"], d["coordinateX"], d["coordinateZ"], d["rotationY"])

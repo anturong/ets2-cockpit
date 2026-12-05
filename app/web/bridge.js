@@ -12,22 +12,12 @@
 (function () {
   "use strict";
 
-  // 服务地址候选：优先本地回环（模拟器/本机 adb reverse），
-  // 失败自动切到局域网（真实平板）。成功后可稳定使用。
-  var BASES = [
-    "http://127.0.0.1:8890",
-    "http://192.168.3.200:8890"
-  ];
-  var KEY_BASES = [
-    "http://127.0.0.1:8894",
-    "http://192.168.3.200:8894"
-  ];
-  var baseIdx = 0;
-  var keyBaseIdx = 0;
-  function apiUrl(path) { return BASES[baseIdx] + path; }
-  function keyUrl(path) { return KEY_BASES[keyBaseIdx] + path; }
+  // 统一从 config.js 取宿主地址（契约 v2）；单端口，所有路径都在同一 host 下。
+  function host() { return window.__ETS2_HOST || "http://127.0.0.1:8890"; }
+  function apiUrl(path) { return host() + path; }
+  function keyUrl(path) { return host() + path; }
   // 暴露给 map.js 复用同一套地址
-  window.__ets2ApiBase = function () { return BASES[baseIdx]; };
+  window.__ets2ApiBase = function () { return host(); };
 
   var POLL_MS = 500;
   var TIMEOUT_MS = 1200;
@@ -82,6 +72,13 @@
     var colors = { off: "#5B6672", wait: "#F2A854", on: "#5FD0A6", bad: "#E4705C" };
     dot.style.background = colors[kind] || colors.off;
     dot.title = title || kind;
+    dot.style.cursor = "pointer";
+    if (!dot._bound) {
+      dot._bound = true;
+      dot.addEventListener("click", function () {
+        if (window.__ets2ShowSetup) window.__ets2ShowSetup("当前宿主：" + host());
+      });
+    }
   }
 
   function firstNumber(s) {
@@ -150,12 +147,13 @@
       .catch(function () {
         clearTimeout(to);
         pollBusy = false;
-        statusDot("bad", "遥测服务未响应 · 重连中");
+        statusDot("bad", (window.__ets2Diagnose ? window.__ets2Diagnose() :
+          "连不上 PC（" + host() + "）") + " · 点状态点重设地址");
         lastOnline = false;
         retry++;
-        // 连续失败 3 次且还有备用地址，切换
-        if (retry >= 3 && baseIdx < BASES.length - 1) {
-          baseIdx++; retry = 0;
+        // 单端口无备用 IP：连续失败后显式提示重配，不静默回退掩盖故障。
+        if (retry === 3 && window.__ets2ShowSetup) {
+          window.__ets2ShowSetup("连续 3 次无法连接 " + host() + "。");
         }
       });
   }

@@ -7,6 +7,8 @@ import urllib.request
 
 import websocket
 
+from test_config import telemetry_url
+
 PORT = 9223
 BASE = "http://127.0.0.1:%d" % PORT
 
@@ -84,15 +86,15 @@ STATE_JS = r"""
 })()
 """
 
-FETCH_JS = r"""
+FETCH_JS = """
 (async function(){
   try{
-    var r = await fetch('http://192.168.3.200:8890/telemetry',{cache:'no-store'});
+    var r = await fetch('%s',{cache:'no-store'});
     var t = await r.json();
     return JSON.stringify({ok:true, status:r.status, online:t.online, keys:Object.keys(t).length});
   }catch(e){ return JSON.stringify({ok:false, error:String(e)}); }
 })()
-"""
+""" % telemetry_url()
 
 
 def show(label, msg):

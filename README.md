@@ -2,21 +2,23 @@
 
 把 ETS2/ATS 的遥测、地图、后视与按键控制搬到安卓平板副屏的独立中控系统。
 
-> **当前架构：完全脱离 SimHub（2026-12-05 起）**
-> 遥测直读 SCS SDK 共享内存 `Local\SCSTelemetry`（REVID 12），按键走 Interception 驱动级注入，后视走 MJPEG over HTTP，地图走 Leaflet + OSM 本地瓦片代理。PC 端是单进程宿主 + onedir 绿色包，双击即用。
-> SimHub、MediaMTX、WebRTC、8889 端口均为历史产物，**不再是运行依赖**。
+> **当前架构：完全脱离 SimHub + 单端口网关（v1.1.0 / APK v0.4.0，2026-12-05）**
+> 遥测直读 SCS SDK 共享内存 `Local\SCSTelemetry`（REVID 12），按键走 Interception 驱动级注入，后视走 MJPEG，地图走 Leaflet + OSM 瓦片。**PC 端只有 8890 一个端口**，路径路由全部服务；前端零硬编码 IP，设置页手填 PC 地址即可部署到任何局域网。
+> SimHub、MediaMTX、WebRTC、8889/8894/8896/8898/8899 端口均为历史产物，**全部移除**。详见 `docs/06-单机网关契约-v2.md`。
 
 ---
 
 ## 1. 系统组成
 
-| 部件 | 当前实现 | 端口 |
+| 部件 | 当前实现 | 路径（均在 8890） |
 |---|---|---|
-| 遥测 | `telemetry_reader.py` 直读 MMF → `telemetry_server.py` HTTP，18 业务字段 + 兼容字段 | 8890 |
-| 按键 | `key_server.py` + Interception，支持 `cam1-8`、`f2`、符号键及自定义动作 | 8894 |
-| 后视 | `mjpeg_server.py` + ffmpeg 桌面采集 → multipart MJPEG，全景/左镜/右镜/自定义/F2 | 8896 |
-| 地图 | `map.js` Leaflet + OSM，SDK 坐标转经纬度，`tile_proxy.py` 本地缓存瓦片 | 8898 |
-| 宿主 | `host.py` 单进程托管以上全部 + 看门狗 + ffmpeg 自动重启 | 8899 `/status` |
+| 遥测 | `telemetry_reader.py` 直读 MMF → `telemetry_server.get_state()`，18 业务字段 + 坐标 | `/telemetry` |
+| 按键 | `key_server.py` + Interception，支持 `cam1-8`、`f2`、符号键及自定义动作 | `/key?k=`、`/release?k=` |
+| 后视 | `mjpeg_server.py` + ffmpeg 桌面采集 → multipart MJPEG | `/stream` |
+| 地图 | `map.js` Leaflet + OSM，SDK 坐标转经纬度，`tile_proxy.py` 本地缓存瓦片 | `/tile/{z}/{x}/{y}.png` |
+| 网关 | `gateway.py` 单进程路由全部服务 + 看门狗 + ffmpeg 自动重启 + IP 过滤 | `/status` |
+
+**单端口**：只有 8890。旧端口 8894/8896/8898/8899/8891 全部关闭。
 
 **仓库**：https://github.com/anturong/ets2-cockpit
 
@@ -36,7 +38,7 @@ start "" ets2-cockpit.exe
 或双击 `启动_欧卡中控.bat`。检查状态：
 
 ```bat
-curl http://127.0.0.1:8899/status
+curl http://127.0.0.1:8890/status
 ```
 
 交付包：`release/欧卡中控-PC端-v1.0.0-绿色版.zip`（约 68 MB），解压即可运行。
@@ -55,7 +57,7 @@ python tools/start_all.py --stop
 安装 `app/apk/欧卡中控-成品-v0.3.2.apk`（正式签名，覆盖安装勿换 keystore）。
 
 - 真平板：访问 `http://<PC局域网IP>:8890/telemetry`，页面内置双源自动切换。
-- 模拟器：通过 `adb reverse` 把 8890/8894/8896/8898 映射到 `127.0.0.1`，再配合 CDP 验证。详细命令见测试平台文档。
+- 模拟器：`adb reverse tcp:8890 tcp:8890`（只需一个端口），CDP 验证见测试平台文档。
 
 > ⚠️ 绿色版与源码版宿主**不能同时运行**，端口冲突会导致第二个实例退出码 1。
 
@@ -71,8 +73,8 @@ python tools/start_all.py --stop
 | 后视 / 多机位 | ✅ MJPEG 1280×540，全景 / 左镜 / 右镜 / 自定义 / F2 / 重连 |
 | 按键注入 | ✅ Interception 驱动级，`cam1-8` / `f2` / 符号键实测 `tapped` |
 | 车库暂停误判 | ✅ 已修复：`paused=true` 时不再误判 stale |
-| PC 单进程宿主 + 打包 | ✅ `host.py` + onedir 绿色包 v1.0.0，8899/status 全绿 |
-| 平板 APK | ✅ v0.3.2（后视收尾），v0.2.8（真实地图） |
+| 单端口网关 + 打包 | ✅ `gateway.py` + 绿色包 v1.1.0，8890/status 全绿，旧端口全关 |
+| 平板 APK | ✅ v0.4.0（去硬编码 + 设置页 + 单端口），签名摘要不变 |
 | 常见问题验证 | ✅ 抓屏分辨率自动探测、`object-fit:fill`、CDP 按 PID 转发、`suppress_origin=True` |
 
 ---
@@ -87,7 +89,7 @@ python tools/start_all.py --stop
 | `app/core/` | 平台无关核心：协议、状态机、动作定义 |
 | `app/web/` | 成品页面：`dashboard.html`、`bridge.js`、`map.js`、`rearview.js` |
 | `app/apk/` | APK 归档（v0.2.0 ～ v0.3.2），当前为 v0.3.2 |
-| `tools/` | PC 端全部服务与验证脚本：`host.py`、`start_all.py`、`telemetry_*`、`key_server.py`、`mjpeg_server.py`、`tile_proxy.py`、`cdp_*.py`、`verify_interception.py`、`cam_map_test.py` 等 |
+| `tools/` | `gateway.py` 单端口网关、`sync_web_assets.py` 单一来源同步、`test_config.py` 验证配置、`start_all.py`、各服务模块与 CDP 验证脚本 |
 | `release/` | PC 宿主绿色包 v1.0.0 与 zip |
 | `评测/`、`实测/` | 专家团评审材料与历史回注证据（归档，不参与运行） |
 | `tests/` | 24 项 unittest + 20 项核心模块单测 |
@@ -107,6 +109,6 @@ python tools/start_all.py --stop
 ## 6. 历史说明
 
 - `实测/` 保留 SimHub 时代的 F6 回注证据，仅作归档。
-- `tools/mediamtx/`（RTSP 8554 / WebRTC 8891）已停用，MJPEG 链路不依赖。
+- `tools/mediamtx/`、WHEP/WebRTC 回退链已按契约 v2 删除；后视只走 8890 的 MJPEG。
 - 早期 README 中提到的 8889 端口、SimHub Dash Studio 部署均为历史描述；以本文档、`docs/05-测试平台搭建与验证.md` 和 `release/` 为准。
 - 去 SimHub 技术评审结论见 `评审/轮次3-去SimHub/评审收口报告.md`。

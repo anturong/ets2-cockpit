@@ -1,0 +1,45 @@
+# 轮次4 补充材料：评审标注「材料不足」项的事实核查（本机实测，2026-12-05 14:37）
+
+> 以下均为调度方本机读码/命令实测所得，非推断。供轻量补跑评审使用。
+
+## F1. WebView 明文 HTTP 限制 —— 已排除
+- `D:/ETS2HubBuild/app/src/main/AndroidManifest.xml` 第 7 行：`android:usesCleartextTraffic="true"`。
+- 结论：APK 允许明文 HTTP；`http://<PC_IP>:8890` 在 WebView 里不会被策略拦截。评审 q4「WebView明文流量限制是否实际成立」→ 事实为「不成立（已显式开启）」。
+
+## F2. 多网卡候选质量 —— 成立，且比预想严重
+- `Get-NetIPAddress -AddressFamily IPv4` 实测 8 个地址：
+  172.23.240.1 (vEthernet WSL)、192.168.232.1 (VMware VMnet8)、192.168.169.1 (VMware VMnet1)、
+  169.254.14.73 (蓝牙)、192.168.3.200 (以太网 2，真实)、172.18.0.1 (singbox_tun)、
+  169.254.222.115 (以太网)、172.16.219.10 (wwnet0)。
+- 结论：`lan_ips` 必须过滤——排除 169.254.*（APIPA）、虚拟网卡关键字（WSL/VMware/tun/vEthernet/wwnet0），排序真实网卡优先。否则玩家会看到 8 个候选，99% 选错。评审 q4 成立项 9 得到实锤。
+
+## F3. 8890 端口占用 —— 当前无占用
+- `Get-NetTCPConnection -LocalPort 8890` 返回空；宿主进程已停（8899 超时、tasklist 无 ets2-cockpit/pythonw/ffmpeg）。
+- 结论：8890 占用风险在作者本机为 0；新增防火墙放行 8890 无规则（Get-NetFirewallRule 过滤无结果），但首次监听 0.0.0.0 通常触发 Windows 网络发现弹窗——仍需验收清单覆盖。
+
+## F4. 并发基线 —— 可测，但当前宿主已停
+- 设计基线（代码事实）：MJPEG 1280×~540@15fps、q:v=6、单 ffmpeg 进程写 `_latest` 单例 JPEG；`/stream` 每连接一个线程循环发帧；`/telemetry` 500ms 轮询 1 连接；瓦片并发约 12 请求/页。
+- 实测码率需在宿主重启后补（当前宿主因上一轮中断被清理）——列入验收项，不作为当前决策依据。
+- 结论：评审 q3「无量化基线」成立；但已知帧率/分辨率/单例复用的设计事实可支撑「单端口 ThreadingHTTPServer + 5~10 并发连接可控」的方向性判断，仍须实测 P99。
+
+## F5. 443/HTTP 同源上限 —— 非阻塞
+- WebView（Android 14 / Chromium）同源 HTTP/1.1 通常上限 6 连接/域名；本场景单页最大并发是瓦片 12 请求，Leaflet 会排队，不影响遥测与 MJPEG（不同路径但同源）。
+- 结论：评审 q3 把它降级为「材料不足、需实测」是对的；不引入 HTTP/2（WebView+adb reverse 链路收益低），但验收须含「瓦片加载时遥测不卡顿」用例。
+
+## F6. 设置页与二维码载体 —— 已有现成位置
+- `dashboard.html` 顶部状态条已有 `#hubDot` 状态点（bridge.js 动态创建），可点击弹出设置浮层，不需改 HTML 结构。
+- PC 端 `host.py` 启动时已在控制台打印访问地址，可扩展为打印本机 IP + 简易 ASCII 二维码（或后续 .NET 版做 WPF 窗口）。
+- 结论：评审 q4「设置页/二维码载体是否存在」→ 事实为「有现成挂载点，工作量可控」。
+
+## F7. URL query 在本地 assets 下的传入 —— 机制明确
+- APK 主 Activity 加载 `file:///android_asset/web/dashboard.html`。WebView 可通过 `intent.getStringExtra("host")` 读取外部传入，再 `loadUrl("file:///.../dashboard.html?host=<ip>:8890")`；CDP/adb 场景可用 `am start -e host ...`。
+- 结论：评审 q4「URL query 传入机制未载明」→ 事实为「可行，需改 MainActivity.java 一行 + 文档」。
+
+## F8. 签名与版本 —— 硬约束确认
+- 构建目录 `D:/ETS2HubBuild/app/build.gradle`：versionCode 15 / versionName 0.3.2；keystore 不可换（换签无法覆盖安装）。
+- 结论：新版必须 versionCode 16、versionName 0.4.0、签名摘要不变。
+
+## F9. 验收清单的「别人从零部署」场景 —— 本机可演练
+- 本机有 8 个网卡，可模拟「非作者路由器」：改 PC IP 或让平板连手机热点，验证设置页手填流程。
+- adb reverse 可模拟「无局域网」：验证 127.0.0.1 主路径。
+- 结论：评审 q6 要求的冷启动演练在本机可执行，不需额外设备。

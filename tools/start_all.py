@@ -212,14 +212,24 @@ def do_stop():
 
 
 def get_lan_ip():
+    """取真实网卡 IP（契约 v2：不写死 IP，过滤虚拟网卡/代理 tun）。"""
+    try:
+        from gateway import get_lan_ips
+        ips = get_lan_ips()
+        if ips:
+            return ips[0]
+    except Exception:
+        pass
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
         ip = s.getsockname()[0]
         s.close()
-        return ip
+        if ip and not ip.startswith("169.254."):
+            return ip
     except Exception:
-        return "192.168.3.200"
+        pass
+    return "127.0.0.1"
 
 
 if __name__ == "__main__":

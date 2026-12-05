@@ -13,6 +13,8 @@ import urllib.request
 
 import websocket
 
+from test_config import telemetry_url
+
 BASE = "http://127.0.0.1:9223"
 
 MOCK_ONLINE = {
@@ -133,7 +135,7 @@ def main():
         cdp.events.clear()
         # 触发一次页面内主动 fetch，让拦截进入（非阻塞，避免 awaitPromise 卡死）
         cdp.send("Runtime.evaluate", {
-            "expression": "fetch('http://192.168.3.200:8890/telemetry',{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){})",
+            "expression": "fetch('%s',{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){})" % telemetry_url(),
             "returnByValue": False,
         })
         fulfilled = 0

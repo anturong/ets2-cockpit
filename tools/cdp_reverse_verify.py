@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CDP 真实读数验证：把页面写死的 192.168.3.200:8890 请求改写到
-127.0.0.1:8890，经 adb reverse 到达宿主机真实遥测服务，
+"""CDP 真实读数验证：经 adb reverse 到达宿主机遥测服务，
 验证平板端显示真实 SDK 读数（非 mock）。
+宿主地址从 ETS2_HOST 环境变量读取（默认 http://127.0.0.1:8890）。
 
 前置：
   adb reverse tcp:8890 tcp:8890
@@ -18,9 +18,12 @@ import urllib.request
 
 import websocket
 
+from test_config import host_port, telemetry_url
+
 BASE = "http://127.0.0.1:9223"
-ORIGIN = "192.168.3.200:8890"
-MIRROR = "http://127.0.0.1:8890/telemetry"
+_h, _p = host_port()
+ORIGIN = "%s:%s" % (_h, _p)   # 兼容旧页面残留的请求地址
+MIRROR = telemetry_url()
 
 STATE_JS = r"""
 (function(){
@@ -98,7 +101,7 @@ def evaluate(cdp, expr):
 
 
 PROBE_JS = (
-    "fetch('http://127.0.0.1:8890/telemetry',{cache:'no-store'})"
+    ("fetch('%s',{cache:'no-store'})" % telemetry_url()) +
     ".then(function(r){return r.json()})"
     ".then(function(t){return JSON.stringify({ok:true,online:t.online,"
     "sdkActive:t.sdkActive,revision:t.revision,truck:t.truck_name,"
@@ -116,8 +119,8 @@ def main():
         # ---- 阶段 A：确认 adb reverse 通道把宿主机 8890 映射到 127.0.0.1 ----
         print("REVERSE_PROBE:", evaluate(cdp, PROBE_JS))
 
-        # ---- 阶段 B：改写页面 192.168.3.200:8890 请求 -> 127.0.0.1:8890 ----
-        # 拦截页面所有对 192.168.3.200:8890 的请求（telemetry / health）
+        # ---- 阶段 B：拦截旧页面残留请求并改写到当前宿主 ----
+        # 新版前端已走 config.js，此逻辑仅兼容旧 assets
         cdp.call("Fetch.enable", {"patterns": [
             {"urlPattern": "*%s*" % ORIGIN, "requestStage": "Request"},
         ]})
@@ -133,7 +136,7 @@ def main():
                 p = msg["params"]
                 rid = p["requestId"]
                 url = p.get("request", {}).get("url", "")
-                new_url = url.replace(ORIGIN, "127.0.0.1:8890")
+                new_url = url.replace(ORIGIN, "%s:%s" % (_h, _p))
                 cdp.send("Fetch.continueRequest", {
                     "requestId": rid, "url": new_url,
                 })

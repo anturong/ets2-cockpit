@@ -1,0 +1,31 @@
+{
+  "plan": {
+    "goal": "评审欧卡中控产品化改造：五端口合并为单端口网关，并去掉前端硬编码地址让他人可部署；判定风险、遗漏与最优实施方案",
+    "material_chars": 3350,
+    "source": "planner",
+    "planner_raw": "{\"questions\":[\"统一端口网关是否应继续监听 8890 作为唯一业务端口，而不是改用新的监听端口？\",\"旧 APK 兼容过渡是否应通过 --legacy-ports 开关保留旧业务端口？\",\"单端口同时承载 MJPEG 长连接与高频 /telemetry 轮询时，ThreadingHTTPServer 是否足够支撑预期的吞吐和连接数？\",\"地址发现与配置方案是否应采用能兼顾 adb reverse、局域网部署和非技术用户最低摩擦的组合？\",\"仓库 app/web 与 D:/ETS2HubBuild/app/src/main/assets/web 两处前端资源副本是否应通过单一来源构建或自动同步机制避免漏改？\",\"验收清单是否应完整覆盖他人从零部署冷启动流程，以及按键、后视、地图的失败路径与倒退风险回归？\"]}",
+    "parse_method": "json",
+    "gate1_issues": [],
+    "gate1_warnings": [
+      "第 6 条含并列连词，留意是否塞了两个结论"
+    ],
+    "gate2": {
+      "verdict": "pass",
+      "doubts": [],
+      "raw": "{\"verdict\":\"pass\",\"doubts\":[]}",
+      "sec": 21.6,
+      "credit": 0,
+      "finish": "stop"
+    },
+    "replan": 0
+  },
+  "questions": [
+    "统一端口网关是否应继续监听 8890 作为唯一业务端口，而不是改用新的监听端口？",
+    "旧 APK 兼容过渡是否应通过 --legacy-ports 开关保留旧业务端口？",
+    "单端口同时承载 MJPEG 长连接与高频 /telemetry 轮询时，ThreadingHTTPServer 是否足够支撑预期的吞吐和连接数？",
+    "地址发现与配置方案是否应采用能兼顾 adb reverse、局域网部署和非技术用户最低摩擦的组合？",
+    "仓库 app/web 与 D:/ETS2HubBuild/app/src/main/assets/web 两处前端资源副本是否应通过单一来源构建或自动同步机制避免漏改？",
+    "验收清单是否应完整覆盖他人从零部署冷启动流程，以及按键、后视、地图的失败路径与倒退风险回归？"
+  ],
+  "dry_run": true
+}

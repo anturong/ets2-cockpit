@@ -6,6 +6,7 @@ import urllib.request
 
 sys.path.insert(0, "D:/RAID_NAS备份/x/欧卡中控/tools")
 import telemetry_reader as tr
+from test_config import telemetry_url
 
 # 原始字段 -> 业务字段的预期换算关系
 # 每项: (业务字段, 换算函数, 说明)
@@ -36,7 +37,7 @@ def main():
     raw = tr.read_raw(addr)
     tr.close_mmf(h, addr)
 
-    with urllib.request.urlopen("http://127.0.0.1:8890/telemetry", timeout=3) as r:
+    with urllib.request.urlopen(telemetry_url(), timeout=3) as r:
         biz = json.load(r)
 
     print("\n%-14s %-18s %-18s %-6s %s" % ("原始字段", "直读值", "8890值", "口径", "结果"))

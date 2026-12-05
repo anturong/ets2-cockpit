@@ -14,12 +14,10 @@
 (function () {
   "use strict";
 
-  var BASES = ["http://127.0.0.1:8890", "http://192.168.3.200:8890"];
-  var baseIdx = 0;
   function apiUrl() {
-    // 复用 bridge.js 已探明的可用地址
+    // 统一从 config.js 取宿主（契约 v2），bridge.js 的 __ets2ApiBase 也指向它
     if (window.__ets2ApiBase) return window.__ets2ApiBase() + "/telemetry";
-    return BASES[baseIdx] + "/telemetry";
+    return (window.__ETS2_HOST || "http://127.0.0.1:8890") + "/telemetry";
   }
   var POLL_MS = 500;
 
@@ -29,11 +27,12 @@
   var SCALE = 19.0;          // 主地图 1:19
   var M_PER_DEG = 111320.0;
 
-  // 瓦片源：优先本地代理（adb reverse 8898，不依赖模拟器网络），
-  // 代理不可达时回退官方 OSM。
-  var TILE_LOCAL = "http://127.0.0.1:8898/{z}/{x}/{y}.png";
+  // 瓦片源（契约 v2）：走单端口网关 /tile/{z}/{x}/{y}.png，
+  // 宿主地址与遥测同源，不再写死 127.0.0.1:8898。
+  function tileUrl() {
+    return (window.__ETS2_HOST || "http://127.0.0.1:8890") + "/tile/{z}/{x}/{y}.png";
+  }
   var TILE_OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-  var USE_LOCAL_TILE = true;   // 模拟器/内网环境走代理
 
   var map = null;
   var marker = null;
@@ -63,8 +62,8 @@
       zoomSnap: 0.5
     }).setView([50.0, 10.0], 6);
 
-    var tileUrl = USE_LOCAL_TILE ? TILE_LOCAL : TILE_OSM;
-    L.tileLayer(tileUrl, {
+    var tileSrc = window.__ETS2_HOST ? tileUrl() : TILE_OSM;
+    L.tileLayer(tileSrc, {
       maxZoom: 18,
       minZoom: 4
     }).addTo(map);

@@ -1,0 +1,65 @@
+# 评审材料：欧卡中控（ETS2 Cockpit）产品化改造——统一端口 + 去硬编码地址
+
+## 大目标
+把当前只能在作者本机跑的 ETS2 平板中控，改造成别人拿到绿色包 + APK 就能部署的产品：
+(1) 把 PC 端五个端口合并为一个统一端口；
+(2) 去掉前端硬编码的 127.0.0.1 / 192.168.3.200，让平板能自动或手动发现 PC 主机地址。
+
+## 一、当前架构事实（本机读码所得，已核实）
+
+### PC 宿主 tools/host.py（单进程，PyInstaller onedir 打包为 ets2-cockpit.exe）
+- 8890  遥测 telemetry_server.Handler：GET /telemetry 返回 18 业务字段 + 坐标 + online；GET /ping；GET /health
+- 8894  按键 key_server.Handler：GET|POST /key?k=name、/release?k=name、/status
+- 8896  后视 mjpeg_server.Handler：GET /stream（multipart/x-mixed-replace 长连接）、/status；内部 ffmpeg 抓屏子进程
+- 8898  瓦片 tile_proxy.Handler：GET /{z}/{x}/{y}.png、/status；本地缓存 + 上游 OSM 拉取
+- 8899  管理 HostHandler：GET /status、/health、/ping（仅本机脚本读取）
+- 四个业务端口各自 ThreadingHTTPServer 线程监听 0.0.0.0；看门狗每 5s 探端口和 ffmpeg
+- build_status() 聚合五端口与 ffmpeg 状态，供 8899/status 与 start_all.py 读取
+- telemetry_server.ENDPOINTS 在 host.py 里被改写为 8890/8896/8894/8898
+
+### 前端资源（同一份文件需同步到两处：仓库 app/web/ 与 APK 构建目录 D:/ETS2HubBuild/app/src/main/assets/web/）
+- bridge.js：BASES/KEY_BASES 各两个候选，先 127.0.0.1 后 192.168.3.200；轮询 /telemetry（500ms）；失败 3 次切备用；暴露 window.__ets2ApiBase() 给 map.js
+- map.js：BASES 同样两个；TILE_LOCAL = http://127.0.0.1:8898/{z}/{x}/{y}.png；USE_LOCAL_TILE=true；优先复用 bridge 的 __ets2T 共享数据
+- rearview.js：WHEP_HOSTS（8891，MediaMTX 已停用仍留着）+ MJPEG_HOSTS（8896/stream）；优先 MJPEG 失败回退 WebRTC 再回退 iframe；localStorage["rearviewWhep"] 可覆盖 WHEP 地址
+- dashboard.html：内置上述三个 JS；APK 为 WebView 加载本地 assets（不是从 PC 加载页面）
+
+### 构建与分发事实
+- APK 构建目录 D:/ETS2HubBuild（非 git），当前 versionCode 15 / versionName 0.3.2，正式签名 keystore 不可换（换签无法覆盖安装）
+- PC 绿色包 release/欧卡中控-PC端-v1.0.0-绿色版.zip 约 68MB，内含 ets2-cockpit.exe + data/runtime/ffmpeg.exe + data/interception/
+- 模拟器 AVD ETS2Tablet 通过 adb reverse 把 8890/8894/8896/8898 映射到模拟器 127.0.0.1；真平板走局域网 WiFi
+- 现网验证脚本（cdp_verify.py / cdp_verify_full.py / cdp_reverse_verify.py / drive_force.py / dual_run_compare.py）都写死了 192.168.3.200:8890 或 127.0.0.1:8890
+
+## 二、候选改造方向（待评审，不是定稿）
+
+### 方向 A：单端口网关 + 路径前缀
+只监听 8890（或新端口如 8890），用路径区分：/telemetry、/key、/stream、/tile/{z}/{x}/{y}.png、/status。
+host.py 内写一个聚合 Handler 调用各模块核心函数（telemetry_server.get_state()、key_server.tap/press/release、mjpeg_server._latest、tile_proxy.fetch_tile），不再启动 4 个监听端口。旧端口可保留 --legacy-ports 开关兼容老 APK。
+
+### 方向 B：单端口 + 升级握手
+在 A 基础上，/hello 返回 {version, lan_ip, services:[...]}，前端启动先握手再决定用哪些路径。
+
+### 地址配置候选方案
+1. localStorage 手填（App 设置页输入 PC IP:端口）
+2. URL query ?host=192.168.x.x（adb/部署时指定）
+3. 保留 127.0.0.1 优先（覆盖模拟器 adb reverse 场景）
+4. 同网段扫描 / UDP 广播发现（WebView 里 JS 做 UDP 不现实，需 PC 端配合）
+5. PC 端 /status 返回 lan_ips 列表，App 展示候选让用户选
+6. 扫码配置（PC 显示二维码，平板扫码填入）
+
+## 三、约束与已踩过的坑（真实历史）
+- 之前 CDP 验证的 WebView socket 名是按 PID 的 webview_devtools_remote_<PID>，不是包名；WebSocket 需 suppress_origin=True
+- 模拟器 eth0 曾 DOWN 导致 adb reverse 失败；adb reverse 不通时前端靠双源切换掩盖过问题
+- 192.168.3.200 是作者路由器的固定 IP，别人家里必然不同；换 WiFi/换路由器就全断
+- ETS2 按键需游戏在前台；Interception 驱动需装机时单独安装、重启后生效，无法打包进绿色包
+- 不能做 Windows 服务（Session 0 隔离，gdigrab 抓屏和按键注入必须在用户会话）
+- 端口冲突：绿色版与源码版宿主只能起一个，重复启动退出码 1
+- 换 APK 签名会导致平板无法覆盖安装；改前端必须重编译 APK 并保持签名
+- 后视曾因 WebRTC UDP 不通改 MJPEG over HTTP；不要回退到纯 WebRTC
+
+## 四、希望专家团重点判定的问题
+1. 统一端口选 8890 还是新端口？兼容旧 APK 的过渡策略怎么定最稳？
+2. 大流量长连接 MJPEG 与高频轮询 /telemetry 共用一个端口，是否有吞吐/连接数风险？ThreadingHTTPServer 是否够用？
+3. 地址发现方案该选哪些组合？对"完全不懂技术的玩家"最低摩擦的路径是什么？
+4. 两处前端资源副本（仓库 app/web 与 D:/ETS2HubBuild assets）如何避免改一处漏一处？有没有更稳的工程做法？
+5. 改造的完整验收清单应包含哪些项（含别人从零部署的冷启动流程）？
+6. 有没有被当前方案漏掉的失败路径或倒退风险（特别是按键、后视、地图这三块）？

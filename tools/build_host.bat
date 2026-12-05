@@ -13,7 +13,7 @@ echo ============================================================
 
 if exist "%OUT%" rd /s /q "%OUT%"
 if exist "%TOOLS%\build" rd /s /q "%TOOLS%\build"
-if exist "%TOOLS%\host.spec" del /q "%TOOLS%\host.spec"
+if exist "%TOOLS%\gateway.spec" del /q "%TOOLS%\gateway.spec"
 
 echo [1/4] PyInstaller 打包...
 cd /d "%TOOLS%"
@@ -22,7 +22,7 @@ cd /d "%TOOLS%"
   --collect-all interception_key ^
   --distpath "%PROJ%\release\_dist" ^
   --workpath "%TOOLS%\build" ^
-  host.py
+  gateway.py
 if errorlevel 1 goto :err
 
 echo [2/4] 整理目录...
@@ -40,7 +40,7 @@ echo [4/4] 写启动说明...
 >> "%OUT%\启动_欧卡中控.bat" echo chcp 65001 ^>nul
 >> "%OUT%\启动_欧卡中控.bat" echo cd /d "%%~dp0"
 >> "%OUT%\启动_欧卡中控.bat" echo start "" "%%~dp0ets2-cockpit.exe"
->> "%OUT%\启动_欧卡中控.bat" echo echo 欧卡中控已启动，管理端点 http://127.0.0.1:8899/status
+>> "%OUT%\启动_欧卡中控.bat" echo echo 欧卡中控已启动，状态端点 http://127.0.0.1:8890/status
 >> "%OUT%\启动_欧卡中控.bat" echo timeout /t 3 ^>nul
 
 echo.
