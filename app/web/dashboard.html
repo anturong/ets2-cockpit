@@ -1365,7 +1365,7 @@ body{
       if (rc) rc.addEventListener("click", function(){
         var mi = document.getElementById("rearviewMjpeg");
         if (!mi) return;
-        mi.src = "http://127.0.0.1:8896/stream?t=" + Date.now();
+        mi.src = (window.__ets2ApiBase ? window.__ets2ApiBase() : "http://127.0.0.1:8890") + "/stream?t=" + Date.now();
         setTimeout(applyFov, 300);
       });
 
