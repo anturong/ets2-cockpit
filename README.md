@@ -74,7 +74,8 @@ python tools/start_all.py --stop
 | 按键注入 | ✅ Interception 驱动级，`cam1-8` / `f2` / 符号键实测 `tapped` |
 | 车库暂停误判 | ✅ 已修复：`paused=true` 时不再误判 stale |
 | 单端口网关 + 打包 | ✅ `gateway.py` + 绿色包 v1.1.0，8890/status 全绿，旧端口全关 |
-| 平板 APK | ✅ v0.4.0（去硬编码 + 设置页 + 单端口），签名摘要不变 |
+| 平板 APK | ✅ v0.5.1（去硬编码 + 键位自适应 + 网络电台），签名摘要不变 |
+| 网络电台 | ✅ App 直连网络流；v0.5.1 移除 `crossOrigin` 以兼容无 CORS 头的国内流，详见 `docs/08` |
 | 常见问题验证 | ✅ 抓屏分辨率自动探测、`object-fit:fill`、CDP 按 PID 转发、`suppress_origin=True` |
 
 ---
@@ -87,10 +88,11 @@ python tools/start_all.py --stop
 | `docs/05-测试平台搭建与验证.md` | **测试平台搭建、端到端验证清单、故障排查** |
 | `docs/06-单机网关契约-v2.md` | 单端口接口契约（含键位自适应端点） |
 | `docs/07-按键自适应方案.md` | **键位自适应：三层来源、手柄兼容、改键热重载** |
+| `docs/08-网络电台与国内网络.md` | **电台实现、国内网络兼容性、换源/加源操作** |
 | `src/` | 遥测 schema、键位映射、布局规格与 dash 构建器（历史产物，生成 SimHub djson 用，非运行时依赖） |
 | `app/core/` | 平台无关核心：协议、状态机、动作定义 |
-| `app/web/` | 成品页面：`dashboard.html`、`bridge.js`、`map.js`、`rearview.js` |
-| `app/apk/` | APK 归档（v0.2.0 ～ v0.3.2），当前为 v0.3.2 |
+| `app/web/` | 成品页面：`dashboard.html`、`bridge.js`、`map.js`、`rearview.js`、`radio.js` |
+| `app/apk/` | APK 归档（v0.2.0 ～ v0.5.1），当前为 v0.5.1 |
 | `tools/` | `gateway.py` 单端口网关、`ets2_keymap.py` 键位自适应解析、`test_keymap_adaptive.py` 自适应回归测试、`sync_web_assets.py` 单一来源同步、`test_config.py`、`start_all.py`、各服务模块与 CDP 验证脚本 |
 | `release/` | PC 宿主绿色包 v1.0.0 与 zip |
 | `评测/`、`实测/` | 专家团评审材料与历史回注证据（归档，不参与运行） |
@@ -104,6 +106,7 @@ python tools/start_all.py --stop
 - **改按键**：无需改代码——PC 端自动从玩家 `controls.sii` 读取真实键位；玩家改键后点设置页「重新读取」或调 `/key/reload`。纯手柄绑定等特殊情况用 `tools/keymap_user.json` 手动指定，详见 `docs/07-按键自适应方案.md`。
 - **改地图坐标转换**：`app/web/map.js` 与 `docs/04-真实地图坐标链路.md`。
 - **改后视机位**：`app/web/rearview.js` + `tools/rearview_ctl.py`，抓屏裁切用 `tools/rearview_calibrator.html` 标定。
+- **改网络电台**：`app/web/radio.js`；内置示例源与国内网络兼容性见 `docs/08-网络电台与国内网络.md`。
 - **改 PC 打包**：`tools/build_host.bat` 或直接 PyInstaller onedir；运行资源放在 `data/`。
 
 ---

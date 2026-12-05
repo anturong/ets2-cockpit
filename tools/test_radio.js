@@ -63,7 +63,9 @@ function run() {
     else { fail++; console.log('[FAIL]', name); }
   }
 
-  check('默认列表加载 1 个已验证源', R.stations().length === 1 && /4804/.test(R.stations()[0].url));
+  check('radio.js 未设置 audio.crossOrigin（兼容无 CORS 头的国内流）', !/audio\.crossOrigin\s*=/.test(src));
+  check('默认列表加载 3 个国内源', R.stations().length === 3 && /4804/.test(R.stations()[0].url));
+  check('默认源均为 https MP3 直链', R.stations().every(s => /^https:\/\//.test(s.url) && /\.mp3(\?|$)/i.test(s.url)));
   check('初始未选中', R.current() === -1);
 
   R.select(0);
@@ -78,12 +80,13 @@ function run() {
   R.toggle();
   check('toggle 恢复播放', R.playing() === true);
 
+  const before = R.stations().length;
   const idx = R.add('我的电台', 'https://example.com/live.mp3');
-  check('自定义添加返回索引', idx === 1 && R.stations().length === 2);
+  check('自定义添加返回索引', idx === before && R.stations().length === before + 1);
   check('自定义源已持久化', /我的电台/.test(store.ets2RadioStations || ''));
 
-  R.select(1);
-  check('切换到自定义台', R.current() === 1);
+  R.select(idx);
+  check('切换到自定义台', R.current() === idx);
   R.select(0);
   check('切回默认台', R.current() === 0);
 

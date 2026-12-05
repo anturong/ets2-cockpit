@@ -12,14 +12,22 @@
   var LAST_KEY = "ets2RadioLast";
   var VOL_KEY = "ets2RadioVolume";
 
-  // 已验证可访问的示例源（蜻蜓 FM 音乐之声 64k MP3）
+  // 内置示例源：均为国内主流 CDN 的公开直播流，仅作"示例"，不保证任何地区/运营商都可达。
+  // 最可靠的方式仍是用户在设置里自填自己能访问的流地址（保存到本机 localStorage）。
+  // 说明：不放 m3u8 作为内置源——Android WebView 的 HLS 支持不统一，且 http 源在
+  // Android 9+ 默认被cleartext策略拦截；若用户自填 m3u8，下面会给出针对性提示。
   var DEFAULT_STATIONS = [
-    { name: "音乐之声", sub: "蜻蜓 FM · 64k MP3", url: "https://lhttp.qingting.fm/live/4804/64k.mp3" }
+    { name: "音乐之声", sub: "蜻蜓 FM · 64k MP3", url: "https://lhttp.qingting.fm/live/4804/64k.mp3" },
+    { name: "经典音乐", sub: "蜻蜓 FM · 64k MP3", url: "https://lhttp.qingting.fm/live/4915/64k.mp3" },
+    { name: "中国之声", sub: "央广网 · 64k MP3", url: "https://lhttp.qtfm.cn/live/15318317/64k.mp3" }
   ];
 
   var audio = new Audio();
   audio.preload = "none";
-  audio.crossOrigin = "anonymous";
+  // 不要设置 crossOrigin：普通 <audio> 跨域播放不需要 CORS。
+  // 一旦设为 "anonymous"，浏览器会强制要求服务端返回 Access-Control-Allow-Origin，
+  // 而国内大量电台流不带该头，会被直接拦截导致无法播放。
+  // 只有用 Web Audio API 做频谱分析时才需要 CORS，本项目不需要。
 
   var stations = [];
   var current = -1;
@@ -96,7 +104,10 @@
     if (loadTimer) clearTimeout(loadTimer);
     loadTimer = setTimeout(function () {
       if (audio.readyState < 2 && !audio.paused) {
-        setStatus("流无响应 · 请换源或检查网络", "error");
+        var isHls = /\.m3u8(\?|$)/i.test(stations[i].url);
+        setStatus(isHls
+          ? "HLS 流无响应 · 当前 WebView 可能不支持，建议换 MP3 直链"
+          : "流无响应 · 请换源或检查网络", "error");
       }
     }, 6000);
     audio.src = stations[i].url;
