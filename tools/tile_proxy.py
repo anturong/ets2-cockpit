@@ -10,7 +10,7 @@ import threading
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.environ.get("ETS2_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(BASE, "tilecache")
 UPSTREAM = ["https://tile.openstreetmap.org", "https://a.tile.openstreetmap.fr/osmfr"]
 UA = "ETS2Cockpit/1.0 (local tile proxy)"

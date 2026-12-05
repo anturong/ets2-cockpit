@@ -13,8 +13,27 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-FFMPEG = r"D:/pyvideotrans/ffmpeg/ffmpeg.exe"
+BASE = os.environ.get("ETS2_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
+
+
+def _find_ffmpeg():
+    """定位 ffmpeg：优先随程序分发的 runtime 目录，其次环境变量/常见安装路径。"""
+    candidates = [
+        os.path.join(BASE, "runtime", "ffmpeg.exe"),
+        os.path.join(BASE, "ffmpeg.exe"),
+        r"D:/pyvideotrans/ffmpeg/ffmpeg.exe",
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), "ffmpeg", "bin", "ffmpeg.exe"),
+    ]
+    env = os.environ.get("ETS2_FFMPEG")
+    if env:
+        candidates.insert(0, env)
+    for p in candidates:
+        if p and os.path.exists(p):
+            return p
+    return "ffmpeg"  # 交给 PATH 解析
+
+
+FFMPEG = _find_ffmpeg()
 
 def _detect_screen():
     """探测真实桌面分辨率（物理像素）。

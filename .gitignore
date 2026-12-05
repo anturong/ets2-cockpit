@@ -42,3 +42,12 @@ local.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ===== PC 宿主打包产物 =====
+release/_dist/
+release/ets2-cockpit/
+tools/build/
+tools/.pids.json
+tools/tilecache/
+tools/ets2-cockpit.spec
+build/

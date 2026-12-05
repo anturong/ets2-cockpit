@@ -26,7 +26,7 @@ from urllib.parse import urlparse, parse_qs
 u = ctypes.windll.user32
 k = ctypes.windll.kernel32
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.environ.get("ETS2_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
 ICT_DLL = os.path.join(BASE_DIR, "interception", "Interception", "library", "x64", "interception.dll")
 
 # 注入后端：优先 Interception（驱动级，能发 OEM 符号键），失败回退 SendInput
