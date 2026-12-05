@@ -1158,16 +1158,15 @@ body{
     var CAM_KEYS = ["cam1","cam2","cam8","cam4","cam3","cam5","f2","cam7"];
     // 机位卡缩略图（真实游戏截图，cam1-8 各一张）
     var CAM_THUMBS = ["cam1","cam2","cam8","cam4","cam3","cam5","cam1","cam7"];
-    var KEY_BASE = ["http://127.0.0.1:8894","http://192.168.3.200:8894"];
-    var keyBaseIdx = 0;
+    // 统一走 config.js 的单端口网关（契约 v2）；键位由 PC 端从 controls.sii 自适应
+    function keyBase() {
+      return (window.__ets2ApiBase ? window.__ets2ApiBase() : "http://127.0.0.1:8890");
+    }
     function tapCam(k){
       if (k === undefined || k === null) return;
       try {
-        fetch(KEY_BASE[keyBaseIdx] + "/key?k=" + encodeURIComponent(k), {cache:"no-store"})
-          .catch(function(){
-            // 失败切备用
-            if (keyBaseIdx < KEY_BASE.length-1) { keyBaseIdx++; }
-          });
+        fetch(keyBase() + "/key?k=" + encodeURIComponent(k), {cache:"no-store"})
+          .catch(function(){});
       } catch(e){}
     }
     var campage = M.querySelector("#campage"), big = M.querySelector("#bigmirror");

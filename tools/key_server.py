@@ -45,6 +45,8 @@ def init_backend():
         _ICT = None
         BACKEND = "sendinput"
         print("Interception 不可用（回退 SendInput）: %s" % e, flush=True)
+    # 按键映射与注入后端无关，这里一并重建（网关/独立服务共用）
+    rebuild_keymap()
     return BACKEND
 
 PUL = ctypes.POINTER(ctypes.c_ulong)
@@ -79,8 +81,9 @@ KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_EXTENDEDKEY = 0x0001
 
 # 按键名 → (VK 码, 是否扩展键)
-# 严格按 ETS2 默认键位（官方 controls 表）
-KEYS = {
+# 注意：这是"找不到游戏配置时的兜底表"。实际生效表由 ets2_keymap 从
+# controls.sii 自动解析后覆盖，见 rebuild_keymap()。
+DEFAULT_KEYS = {
     "light":      (0x4C, False),   # L 灯光模式（大灯）
     "highbeam":   (0x4B, False),   # K 远光
     "hazard":     (0x46, False),   # F 危险报警
@@ -114,6 +117,32 @@ KEYS = {
     "cam8":       (0x38, False),
     "f2":         (0x71, False),   # F2 后视镜循环
 }
+
+# 实际生效的按键表（rebuild_keymap 覆盖）
+KEYS = dict(DEFAULT_KEYS)
+KEYMAP_INFO = {"buttons": {}, "summary": {}}
+
+
+def rebuild_keymap(controls_path=None, user_override=None, game=None):
+    """从游戏配置/用户覆盖重建 KEYS。失败时安全回落默认表。"""
+    global KEYS, KEYMAP_INFO
+    try:
+        import ets2_keymap as km
+        keys, info = km.build_keymap(controls_path, user_override, game)
+        if keys:
+            KEYS = keys
+            KEYMAP_INFO = info
+            s = info.get("summary", {})
+            print("[键位自适应] 已加载 %s：%d 按钮（游戏 %d / 默认 %d）" %
+                  (s.get("controls_file") or "无配置", s.get("buttons", 0),
+                   s.get("sources", {}).get("game", 0), s.get("sources", {}).get("default", 0)),
+                  flush=True)
+            return True
+    except Exception as e:
+        print("[键位自适应] 解析失败，回落默认键表: %s" % e, flush=True)
+    KEYS = dict(DEFAULT_KEYS)
+    KEYMAP_INFO = {"buttons": {}, "summary": {"error": "解析失败,使用默认键表"}}
+    return False
 
 HELD = set()
 
@@ -178,11 +207,45 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _read_body(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            n = 0
+        return self.rfile.read(n) if n > 0 else b""
+
     def _handle(self):
         p = urlparse(self.path)
         q = {k2: v[0] for k2, v in parse_qs(p.query).items()}
         if p.path == "/status":
-            return self._send_json(200, {"ok": True, "backend": BACKEND, "keys": list(KEYS.keys())})
+            return self._send_json(200, {
+                "ok": True,
+                "backend": BACKEND,
+                "keys": list(KEYS.keys()),
+                "keymap": KEYMAP_INFO,
+            })
+        if p.path == "/reload":
+            ok = rebuild_keymap()
+            return self._send_json(200, {"ok": True, "reloaded": ok, "keymap": KEYMAP_INFO})
+        if p.path == "/keymap":
+            import ets2_keymap as km
+            if self.command == "POST":
+                try:
+                    body = json.loads(self._read_body().decode("utf-8"))
+                    mapping = body.get("keymap", body)
+                    if not isinstance(mapping, dict):
+                        raise ValueError("keymap 必须是对象")
+                    path = km.save_user_override(mapping)
+                    rebuild_keymap(user_override=mapping)
+                    return self._send_json(200, {
+                        "ok": True, "saved": path, "keymap": km.describe(KEYMAP_INFO)})
+                except Exception as e:
+                    return self._send_json(400, {"ok": False, "error": str(e)})
+            return self._send_json(200, {
+                "ok": True,
+                "keymap": km.describe(KEYMAP_INFO),
+                "available_keys": sorted(km.ETS2_KEY_TO_VK.keys()),
+            })
         if p.path in ("/key", "/release"):
             name = q.get("k", "")
             if p.path == "/release":

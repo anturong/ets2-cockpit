@@ -13,7 +13,7 @@
 | 部件 | 当前实现 | 路径（均在 8890） |
 |---|---|---|
 | 遥测 | `telemetry_reader.py` 直读 MMF → `telemetry_server.get_state()`，18 业务字段 + 坐标 | `/telemetry` |
-| 按键 | `key_server.py` + Interception，支持 `cam1-8`、`f2`、符号键及自定义动作 | `/key?k=`、`/release?k=` |
+| 按键 | `key_server.py` + Interception，**键位自动适应用户游戏设置**（读 `controls.sii`），支持 `cam1-8`、`f2`、符号键 | `/key?k=`、`/keymap`、`/key/reload` |
 | 后视 | `mjpeg_server.py` + ffmpeg 桌面采集 → multipart MJPEG | `/stream` |
 | 地图 | `map.js` Leaflet + OSM，SDK 坐标转经纬度，`tile_proxy.py` 本地缓存瓦片 | `/tile/{z}/{x}/{y}.png` |
 | 网关 | `gateway.py` 单进程路由全部服务 + 看门狗 + ffmpeg 自动重启 + IP 过滤 | `/status` |
@@ -85,11 +85,13 @@ python tools/start_all.py --stop
 |---|---|
 | `docs/00-接口契约.md` ～ `docs/04-真实地图坐标链路.md` | 架构、接口、按键映射与坐标链路设计 |
 | `docs/05-测试平台搭建与验证.md` | **测试平台搭建、端到端验证清单、故障排查** |
+| `docs/06-单机网关契约-v2.md` | 单端口接口契约（含键位自适应端点） |
+| `docs/07-按键自适应方案.md` | **键位自适应：三层来源、手柄兼容、改键热重载** |
 | `src/` | 遥测 schema、键位映射、布局规格与 dash 构建器（历史产物，生成 SimHub djson 用，非运行时依赖） |
 | `app/core/` | 平台无关核心：协议、状态机、动作定义 |
 | `app/web/` | 成品页面：`dashboard.html`、`bridge.js`、`map.js`、`rearview.js` |
 | `app/apk/` | APK 归档（v0.2.0 ～ v0.3.2），当前为 v0.3.2 |
-| `tools/` | `gateway.py` 单端口网关、`sync_web_assets.py` 单一来源同步、`test_config.py` 验证配置、`start_all.py`、各服务模块与 CDP 验证脚本 |
+| `tools/` | `gateway.py` 单端口网关、`ets2_keymap.py` 键位自适应解析、`test_keymap_adaptive.py` 自适应回归测试、`sync_web_assets.py` 单一来源同步、`test_config.py`、`start_all.py`、各服务模块与 CDP 验证脚本 |
 | `release/` | PC 宿主绿色包 v1.0.0 与 zip |
 | `评测/`、`实测/` | 专家团评审材料与历史回注证据（归档，不参与运行） |
 | `tests/` | 24 项 unittest + 20 项核心模块单测 |
@@ -99,7 +101,7 @@ python tools/start_all.py --stop
 ## 5. 修改指南
 
 - **改遥测字段**：`tools/telemetry_reader.py` 的偏移表 + `tools/telemetry_server.py` 的字段输出。
-- **改按键**：`tools/key_server.py` 的 `KEYS` 字典；键位需按玩家自己的 ETS2 键位表调整。
+- **改按键**：无需改代码——PC 端自动从玩家 `controls.sii` 读取真实键位；玩家改键后点设置页「重新读取」或调 `/key/reload`。纯手柄绑定等特殊情况用 `tools/keymap_user.json` 手动指定，详见 `docs/07-按键自适应方案.md`。
 - **改地图坐标转换**：`app/web/map.js` 与 `docs/04-真实地图坐标链路.md`。
 - **改后视机位**：`app/web/rearview.js` + `tools/rearview_ctl.py`，抓屏裁切用 `tools/rearview_calibrator.html` 标定。
 - **改 PC 打包**：`tools/build_host.bat` 或直接 PyInstaller onedir；运行资源放在 `data/`。

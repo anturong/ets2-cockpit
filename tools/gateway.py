@@ -29,7 +29,7 @@ import mjpeg_server
 import tile_proxy
 
 PORT = 8890
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 STOP = threading.Event()
 MJPEG_ON = True
 SERVER = None
@@ -115,6 +115,7 @@ def build_status():
         "backend": key_server.BACKEND,
         "ffmpeg": {"ok": bool(proc and proc.poll() is None), "pid": proc.pid if proc else None},
         "services": checks,
+        "keymap": key_server.KEYMAP_INFO.get("summary", {}),
         "lan_ips": get_lan_ips(),
         "stream_clients": STREAM_CLIENTS,
     }
@@ -153,6 +154,35 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def _read_body(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            n = 0
+        return self.rfile.read(n) if n > 0 else b""
+
+    def _handle_keymap(self):
+        """查看/修改键位自适应映射。POST body: {"keymap":{"airhorn":"j"}}"""
+        import ets2_keymap as km
+        if self.command == "POST":
+            try:
+                body = json.loads(self._read_body().decode("utf-8"))
+                mapping = body.get("keymap", body)
+                if not isinstance(mapping, dict):
+                    raise ValueError("keymap 必须是对象")
+                saved = km.save_user_override(mapping)
+                key_server.rebuild_keymap(user_override=mapping)
+                return self._send_json(200, {
+                    "ok": True, "saved": saved,
+                    "keymap": km.describe(key_server.KEYMAP_INFO)})
+            except Exception as e:
+                return self._send_json(400, {"ok": False, "error": str(e)})
+        return self._send_json(200, {
+            "ok": True,
+            "keymap": km.describe(key_server.KEYMAP_INFO),
+            "available_keys": sorted(km.ETS2_KEY_TO_VK.keys()),
+        })
 
     def _handle_key(self, p, q):
         name = q.get("k", "")
@@ -254,6 +284,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(200, build_status())
         if path in ("/key", "/release"):
             return self._handle_key(p, q)
+        if path == "/key/reload":
+            ok = key_server.rebuild_keymap()
+            return self._send_json(200, {"ok": True, "reloaded": ok, "keymap": key_server.KEYMAP_INFO})
+        if path == "/keymap":
+            return self._handle_keymap()
         if path == "/stream":
             return self._handle_stream()
         if path.startswith("/tile/"):

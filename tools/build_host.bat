@@ -19,6 +19,7 @@ echo [1/4] PyInstaller 打包...
 cd /d "%TOOLS%"
 "%PY%" -m PyInstaller --noconfirm --onedir --windowed --name ets2-cockpit ^
   --hidden-import interception_key ^
+  --hidden-import ets2_keymap ^
   --collect-all interception_key ^
   --distpath "%PROJ%\release\_dist" ^
   --workpath "%TOOLS%\build" ^

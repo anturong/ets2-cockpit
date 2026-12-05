@@ -29,7 +29,7 @@ pre{white-space:pre-wrap;word-break:break-all;color:var(--dim);font:12px ui-mono
 </head>
 <body>
 <h1>链路探针（去 SimHub）</h1>
-<div class="sub">验证平板 ↔ PC 端 8890 遥测 / 8894 按键 / 健康汇总。不渲染中控界面，用于双跑期逐字段比对。</div>
+<div class="sub">验证平板 ↔ PC 端 8890 单端口网关（遥测 / 按键 / 瓦片 / 视频 / 键位自适应）。不渲染中控界面，用于逐字段比对。</div>
 
 <div class="card">
   <label>PC 端主机地址</label>
@@ -46,7 +46,7 @@ pre{white-space:pre-wrap;word-break:break-all;color:var(--dim);font:12px ui-mono
 </div>
 
 <div class="card">
-  <label>按键注入测试（8894 /key?k=）</label>
+  <label>按键注入测试（8890 /key?k=，键位自适应）</label>
   <input id="key" value="light" placeholder="light/hazard/left/right/wiper...">
   <div class="row">
     <button id="tap">按一下</button>
@@ -112,10 +112,10 @@ async function checkHealth() {
   try {
     const r = await fetch(`http://${host()}:8890/health`, { cache: "no-store" });
     const h = await r.json();
-    const rows = Object.entries(h.checks || {}).map(([k, v]) =>
-      `<tr><td>${v.label || k}</td><td>${v.port}</td><td style="color:${v.ok ? "var(--ok)" : "var(--bad)"}">${v.ok ? "OK" : "FAIL"}</td></tr>`
+    const rows = Object.entries(h.services || {}).map(([k, v]) =>
+      `<tr><td>${k}</td><td style="color:${v.ok ? "var(--ok)" : "var(--bad)"}">${v.ok ? "OK" : "FAIL"}</td></tr>`
     ).join("");
-    healthOut.innerHTML = `<table><thead><tr><th>服务</th><th>端口</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`;
+    healthOut.innerHTML = `<table><thead><tr><th>服务</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`;
   } catch (e) {
     healthOut.className = "empty";
     healthOut.textContent = "健康检查失败：" + e.message;
@@ -126,7 +126,7 @@ async function tap() {
   const k = $("key").value.trim();
   if (!k) return;
   try {
-    const r = await fetch(`http://${host()}:8894/key?k=${encodeURIComponent(k)}`, { cache: "no-store" });
+    const r = await fetch(`http://${host()}:8890/key?k=${encodeURIComponent(k)}`, { cache: "no-store" });
     const j = await r.json();
     setState(j.ok ? "ok" : "bad", `按键 ${k}：${j.msg || j.ok}`);
   } catch (e) {
@@ -136,9 +136,10 @@ async function tap() {
 
 async function keyStat() {
   try {
-    const r = await fetch(`http://${host()}:8894/status`, { cache: "no-store" });
+    const r = await fetch(`http://${host()}:8890/status`, { cache: "no-store" });
     const j = await r.json();
-    setState("ok", `按键后端：${j.backend} ｜ ${(j.keys || []).length} 键`);
+    const km = j.keymap || {};
+    setState("ok", `按键后端：${j.backend} ｜ 映射来源：${(km.sources && km.sources.game) || 0} 游戏自动 / ${(km.sources && km.sources.default) || 0} 默认`);
   } catch (e) { setState("bad", "按键服务未响应"); }
 }
 

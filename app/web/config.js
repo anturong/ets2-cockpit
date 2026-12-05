@@ -129,6 +129,13 @@
       '<div style="display:flex;gap:10px;justify-content:flex-end">' +
       '<button id="ets2HostCancel" style="padding:10px 18px;border-radius:8px;border:1px solid #36506a;background:transparent;color:#94a6b5;cursor:pointer">取消</button>' +
       '<button id="ets2HostOk" style="padding:10px 18px;border-radius:8px;border:0;background:#2d8f72;color:#fff;cursor:pointer">连接</button>' +
+      '</div>' +
+      '<div style="margin-top:16px;border-top:1px solid #2a3a48;padding-top:12px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+      '<span style="font-size:14px">游戏键位映射</span>' +
+      '<button id="ets2KeyReload" style="padding:6px 12px;border-radius:6px;border:1px solid #36506a;background:transparent;color:#94a6b5;cursor:pointer;font-size:12px">重新读取</button>' +
+      '</div>' +
+      '<div id="ets2KeyMap" style="font-size:12px;line-height:1.7;color:#94a6b5;max-height:180px;overflow:auto">读取中…</div>' +
       '</div>';
     box.appendChild(card);
     document.body.appendChild(box);
@@ -146,6 +153,38 @@
         else { msg.textContent = window.__ets2Diagnose(); }
       });
     };
+    var KEY_LABELS = {
+      light:"灯光", highbeam:"远光", hazard:"双闪", left:"左转向", right:"右转向",
+      wiper:"雨刷", horn:"喇叭", airhorn:"气喇叭", ret_up:"缓速器+", ret_down:"缓速器-",
+      handbrake:"手刹", ignition:"点火", beacon:"警示灯", enginebrake:"排气制动",
+      cruise:"巡航", map:"地图", f2:"后视镜", enter:"确认", esc:"返回",
+      up:"上", down:"下", leftarrow:"左", rightarrow:"右"
+    };
+    for (var ki = 1; ki <= 8; ki++) KEY_LABELS["cam" + ki] = "机位" + ki;
+    var SOURCE_LABELS = {
+      game:"自动读取", default:"游戏默认", user:"手动指定", "semantical-default":"语义默认"
+    };
+    function loadKeymap(reload) {
+      var box = card.querySelector("#ets2KeyMap");
+      var url = window.__ETS2_HOST + (reload ? "/key/reload" : "/keymap");
+      fetch(url, {cache:"no-store"}).then(function (r) { return r.json(); })
+        .then(function (j) {
+          var km = j.keymap || j;
+          var buttons = km.buttons || {};
+          var rows = [];
+          Object.keys(buttons).forEach(function (k) {
+            var v = buttons[k];
+            var src = SOURCE_LABELS[v.source] || v.source;
+            rows.push((KEY_LABELS[k] || k) + " → " + v.key +
+              " <span style='color:#6b7f8f'>(" + src + ")</span>" +
+              (v.warning ? " <span style='color:#f2a854'>(需注意)</span>" : ""));
+          });
+          box.innerHTML = rows.join("<br>") || "暂无映射";
+        })
+        .catch(function (e) { box.textContent = "读取失败：" + (e.message || e); });
+    }
+    card.querySelector("#ets2KeyReload").onclick = function () { loadKeymap(true); };
+    loadKeymap(false);
     input.focus();
   };
 

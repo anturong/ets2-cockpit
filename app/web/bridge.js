@@ -3,7 +3,7 @@
  *
  * 原参考页 HTML / CSS / JS 交互全部保留，本脚本只做三件事：
  *   1. 轮询 PC 端遥测服务 8890 /telemetry，把 18 业务字段写到界面对应位置（只读遥测）
- *   2. 把按键页按钮点击转成 8894 /key?k= 注入（SendInput + Interception，真实回注）
+ *   2. 把按键页按钮点击转成统一网关 /key?k= 注入（Interception，键位自适应）
  *   3. 把轮询结果暴露到 window.__ets2T，供 map.js 共用（避免双份 500ms 请求）
  *
  * 连接状态以小圆点显示在顶部状态条右侧。
@@ -36,7 +36,7 @@
     { field: "retarder_level",  sel: "#retTxt",                              fmt: "ret"  }, // 缓速器档
   ];
 
-  // 原 HTML 按钮 → PC 端按键注入服务（key_server.py, 端口 8894）
+  // 原 HTML 按钮 → 统一网关 /key（键位由 PC 端从 controls.sii 自适应）
   var KEY_BIND = [
     { sel: "#sigL",                  key: "left" },      // 左转向
     { sel: "#sigR",                  key: "right" },     // 右转向
