@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>欧卡中控屏 · Truck HMI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230B0E12'/%3E%3Crect x='5' y='13' width='13' height='9' rx='1.5' fill='%23F2A854'/%3E%3Crect x='19' y='15' width='7' height='7' rx='1.5' fill='%23C9D2DA'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#05070A;
+  --screen:#0A0E13;
+  --panel:#0E141A;
+  --panel2:#121A22;
+  --panel3:#17202A;
+  --line:rgba(255,255,255,.06);
+  --line2:rgba(255,255,255,.10);
+  --ink:#E7EDF2;
+  --ink2:#B7C2CC;
+  --dim:#8A97A3;
+  --dim2:#5B6672;
+  --amber:#F2A854;
+  --amber-soft:rgba(242,168,84,.13);
+  --ok:#5FD0A6;
+  --warn:#E4705C;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:
+    radial-gradient(1200px 700px at 50% 12%,#0d1218 0%,#05070A 62%,#030405 100%);
+  color:var(--ink);
+  font-family:"Barlow Semi Condensed","Noto Sans SC",system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:grid;place-items:center;overflow:hidden;
+}
+.stage{width:100vw;height:100vh;display:grid;place-items:center}
+.unit{transform-origin:center center}
+
+/* ---------- 设备外壳 ---------- */
+.device{
+  position:relative;padding:15px 15px 26px;border-radius:26px;
+  background:linear-gradient(180deg,#171C22 0%,#0C1014 46%,#080A0D 100%);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.07) inset,
+    0 -1px 0 rgba(0,0,0,.6) inset,
+    0 40px 90px -40px rgba(0,0,0,.95),
+    0 0 0 1px rgba(255,255,255,.04);
+}
+.device::after{
+  content:"";position:absolute;left:50%;bottom:9px;transform:translateX(-50%);
+  width:120px;height:5px;border-radius:3px;background:#05070A;
+  box-shadow:0 1px 0 rgba(255,255,255,.08)
+}
+.screen{
+  position:relative;width:1280px;height:720px;border-radius:12px;overflow:hidden;
+  background:var(--screen);
+  display:grid;grid-template-rows:52px 1fr 84px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.9), 0 0 40px rgba(0,0,0,.7) inset;
+}
+/* 玻璃反光与边缘暗角 */
+.screen::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:40;
+  background:
+    linear-gradient(112deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,0) 26%,
+      rgba(255,255,255,0) 66%, rgba(255,255,255,.025) 100%),
+    radial-gradient(140% 90% at 50% -10%, rgba(255,255,255,.05), rgba(0,0,0,0) 55%);
+  mix-blend-mode:screen;
+}
+.screen::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:41;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.05);
+  border-radius:12px;
+}
+
+/* ---------- 顶部状态条 ---------- */
+.status{
+  display:flex;align-items:center;gap:16px;padding:0 20px;
+  border-bottom:1px solid var(--line);background:rgba(9,13,18,.72);
+  font-size:13px;color:var(--ink2);z-index:3
+}
+.clock{display:flex;align-items:baseline;gap:8px;color:var(--ink)}
+.clock b{font-size:19px;font-weight:600;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.clock span{font-size:12px;color:var(--dim)}
+.dotsep{width:1px;height:18px;background:var(--line2)}
+.wx{display:flex;align-items:center;gap:7px}
+.wx svg{width:15px;height:15px;color:var(--dim)}
+.wx b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.wx i{font-style:normal;color:var(--dim);font-size:12px}
+.status .grow{flex:1}
+.conn{display:flex;align-items:center;gap:14px;color:var(--dim)}
+.conn .sig{display:flex;align-items:flex-end;gap:2px}
+.conn .sig i{display:block;width:3px;background:var(--dim2);border-radius:1px}
+.conn .sig i:nth-child(1){height:5px}
+.conn .sig i:nth-child(2){height:8px}
+.conn .sig i:nth-child(3){height:11px}
+.conn .sig i:nth-child(4){height:14px;background:var(--ink2)}
+.conn .bt{width:14px;height:14px;color:var(--ink2)}
+.profile{
+  display:flex;align-items:center;gap:8px;padding-left:14px;border-left:1px solid var(--line);
+}
+.profile .av{width:24px;height:24px;border-radius:50%;background:#1D2732;
+  display:grid;place-items:center;font-size:11px;color:var(--dim);border:1px solid var(--line2)}
+.profile span{font-size:12px;color:var(--dim)}
+
+/* ---------- 主体三栏 ---------- */
+.body{display:grid;grid-template-columns:92px 1fr 316px;min-height:0}
+
+/* 左侧功能坞 */
+.dock{
+  border-right:1px solid var(--line);background:rgba(8,12,16,.5);
+  display:flex;flex-direction:column;gap:6px;padding:12px 8px;min-height:0
+}
+.dk{
+  position:relative;appearance:none;border:0;background:transparent;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  height:74px;border-radius:9px;color:var(--dim);font:inherit;font-size:11.5px;letter-spacing:.04em;
+  transition:background .16s,color .16s
+}
+.dk svg{width:22px;height:22px;stroke-width:1.7}
+.dk:hover{background:rgba(255,255,255,.035);color:var(--ink2)}
+.dk.on{color:var(--amber);background:var(--amber-soft)}
+.dk.on::before{
+  content:"";position:absolute;left:-8px;top:18px;bottom:18px;width:2px;
+  border-radius:2px;background:var(--amber)
+}
+.dk:focus-visible{outline:1px solid var(--amber);outline-offset:2px}
+
+/* 中间主区 */
+.main{position:relative;min-width:0;padding:14px 14px 14px 14px;display:flex}
+.view{flex:1;min-width:0;display:none}
+.view.on{display:flex;flex-direction:column;gap:12px}
+
+/* 地图 */
+.mapwrap{position:relative;flex:1;border-radius:10px;overflow:hidden;background:#0B1117;
+  border:1px solid var(--line);min-height:0}
+.mapinner{position:absolute;inset:0;transition:transform .28s cubic-bezier(.22,.7,.3,1)}
+.map{width:100%;height:100%;display:block}
+.mapwrap .vignette{position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 0 90px rgba(0,0,0,.6);border-radius:9px}
+
+/* 地图浮层 */
+.eta{position:absolute;left:14px;top:14px;display:flex;align-items:stretch;gap:1px;
+  background:rgba(8,12,16,.82);border:1px solid var(--line2);border-radius:9px;overflow:hidden;
+  backdrop-filter:blur(6px)}
+.eta .c{padding:7px 13px 8px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line)}
+.eta .c:last-child{border-right:0}
+.eta .k{font-size:10.5px;color:var(--dim);letter-spacing:.08em}
+.eta .v{display:flex;align-items:baseline;gap:3px}
+.eta .v b{font-size:19px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.eta .v i{font-style:normal;font-size:11px;color:var(--dim)}
+.eta .v.amber b{color:var(--amber)}
+
+.turn{
+  position:absolute;left:0;bottom:0;width:302px;
+  background:rgba(8,12,16,.86);border:1px solid var(--line2);border-radius:10px;
+  padding:13px 14px 13px 16px;display:grid;grid-template-columns:52px 1fr;gap:10px 12px;border-radius:0 12px 0 0;
+  backdrop-filter:blur(6px)
+}
+.turn .arrow{width:52px;height:52px;border-radius:9px;background:var(--amber-soft);
+  display:grid;place-items:center;color:var(--amber)}
+.turn .arrow svg{width:30px;height:30px;stroke-width:2}
+.turn .arrow.pulse{animation:none}
+.turn .tt{display:flex;flex-direction:column;gap:3px;justify-content:center}
+.turn .tt b{font-size:17px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.turn .tt span{font-size:11.5px;color:var(--dim);line-height:1.5}
+.turn .lanes{grid-column:1 / -1;display:flex;gap:8px;height:28px}
+.turn .lanes i{
+  flex:1;border-radius:5px;background:rgba(255,255,255,.045);display:grid;place-items:center;
+  color:#5B6672;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)
+}
+.turn .lanes i svg{width:16px;height:16px;stroke-width:2}
+.turn .lanes i.on{background:var(--amber-soft);color:var(--amber);box-shadow:inset 0 0 0 1px rgba(242,168,84,.45)}
+
+.mapctl{
+  position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:1px;
+  background:rgba(8,12,16,.86);border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.mapctl button{
+  appearance:none;border:0;background:transparent;color:var(--ink2);width:36px;height:34px;
+  display:grid;place-items:center;cursor:pointer;font:inherit
+}
+.mapctl button svg{width:16px;height:16px;stroke-width:1.8}
+.mapctl button:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.mapctl button:disabled{opacity:.32;cursor:default}
+
+.spd{position:absolute;right:14px;top:14px;display:flex;align-items:center;gap:9px;
+  background:rgba(8,12,16,.82);border:1px solid var(--line2);border-radius:9px;padding:6px 8px}
+.spd .ring{
+  width:38px;height:38px;border-radius:50%;border:2px solid #D8443B;
+  display:grid;place-items:center;font-size:19px;font-weight:600;color:#F2EDEA;
+  font-variant-numeric:tabular-nums;background:rgba(216,68,59,.10)}
+.spd .txt{display:flex;flex-direction:column;gap:2px}
+.spd .txt b{font-size:12px;font-weight:600;color:var(--ink)}
+.spd .txt span{font-size:10.5px;color:var(--dim)}
+.compass{position:absolute;right:14px;top:76px;width:34px;height:34px;border-radius:50%;
+  background:rgba(8,12,16,.82);border:1px solid var(--line2);display:grid;place-items:center;
+  color:var(--dim);font-size:11px;letter-spacing:.06em}
+.mapscale{position:absolute;left:16px;top:88px;display:flex;align-items:center;gap:9px;
+  font-size:10.5px;color:#6E7A86;letter-spacing:.03em}
+.mapscale .b{width:58px;height:5px;border-left:1px solid var(--dim2);border-right:1px solid var(--dim2);
+  border-bottom:1px solid var(--dim2)}
+
+/* ---------- 右侧信息栏 ---------- */
+.rail.compact .media{display:none}
+.rail{border-left:1px solid var(--line);padding:14px 14px 14px 12px;display:flex;flex-direction:column;gap:12px;min-height:0;background:rgba(8,12,16,.35)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
+.cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.cardhead .t{font-size:11px;color:var(--dim);letter-spacing:.1em}
+.cardhead .r{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.cardhead .r .led{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(95,208,166,.55)}
+
+.track{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.track b{font-size:16px;font-weight:600;color:var(--ink);letter-spacing:.01em}
+.track span{font-size:11.5px;color:var(--dim)}
+/* 波形 */.wave{display:flex;align-items:center;gap:2px;height:30px;margin-bottom:12px}
+.wave i{flex:1 1 0;min-width:0;border-radius:1.5px;background:rgba(255,255,255,.13)}
+.bigwave{display:flex;align-items:center;gap:3px;height:66px;margin-top:20px}
+.bigwave i{flex:1 1 0;min-width:0;border-radius:2px;background:rgba(242,168,84,.45)}
+.eq{display:flex;align-items:flex-end;gap:4px;height:22px;margin-bottom:11px}
+.eq i{flex:1;background:linear-gradient(180deg,rgba(242,168,84,.85),rgba(242,168,84,.22));
+  border-radius:2px;height:30%;animation:eq 1.1s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:.18s}
+.eq i:nth-child(3){animation-delay:.36s}
+.eq i:nth-child(4){animation-delay:.12s}
+.eq i:nth-child(5){animation-delay:.3s}
+.eq i:nth-child(6){animation-delay:.24s}
+@keyframes eq{from{height:22%}to{height:88%}}
+.eq.paused i{animation-play-state:paused;opacity:.45}
+
+.prog{height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.prog i{display:block;height:100%;width:38%;background:var(--amber);border-radius:2px}
+.times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim2);margin-top:5px;
+  font-variant-numeric:tabular-nums}
+.mctl{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.mctl button{appearance:none;border:1px solid var(--line2);background:#131A21;color:var(--ink2);
+  width:40px;height:32px;border-radius:7px;display:grid;place-items:center;cursor:pointer}
+.mctl button svg{width:15px;height:15px;stroke-width:1.8}
+.mctl button.play{background:var(--amber-soft);border-color:rgba(242,168,84,.45);color:var(--amber);width:52px}
+.mctl button:hover{color:var(--ink)}
+
+.kv{display:flex;flex-direction:column;gap:9px}
+.kvrow{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:10px}
+.kvrow .n{font-size:11.5px;color:var(--dim)}
+.kvrow .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.kvrow .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.kvrow b{font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.kvrow.big b{font-size:15px}
+.hr{height:1px;background:var(--line);margin:11px 0}
+.mini{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim)}
+.mini b{color:var(--ink2);font-weight:600;font-variant-numeric:tabular-nums}
+
+.jobroute{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.jobroute b{font-size:13px;font-weight:600;color:var(--ink)}
+.jarrow{width:14px;height:14px;color:var(--amber);stroke-width:2;flex:0 0 auto}
+.jobbar{height:4px;border-radius:2px;background:rgba(255,255,255,.07);margin-bottom:7px;overflow:hidden}
+.jobbar i{display:block;height:100%;background:var(--amber);border-radius:2px}
+
+/* ---------- 底部空调条 ---------- */
+.climate{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;
+  padding:0 20px;border-top:1px solid var(--line);background:rgba(8,12,16,.6);z-index:3}
+.side{display:flex;align-items:center;gap:12px}
+.side.right{justify-content:flex-end}
+.temp{display:flex;align-items:baseline;gap:2px}
+.temp b{font-size:27px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+.temp span{font-size:13px;color:var(--dim)}
+.cbtn{appearance:none;border:1px solid var(--line2);background:#111820;color:var(--ink2);
+  width:30px;height:30px;border-radius:8px;display:grid;place-items:center;cursor:pointer;font:inherit}
+.cbtn svg{width:12px;height:12px;stroke-width:2}
+.cbtn:hover{color:var(--ink);border-color:rgba(255,255,255,.2)}
+.seatchip{display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;
+  background:#111820;border:1px solid var(--line);font-size:10.5px;color:var(--dim);cursor:pointer}
+.seatchip svg{width:14px;height:14px;stroke-width:1.7}
+.seatchip[aria-pressed="true"]{color:var(--amber);border-color:rgba(242,168,84,.4);background:var(--amber-soft)}
+.mid{display:flex;align-items:center;gap:16px}
+.auto{appearance:none;border:1px solid rgba(242,168,84,.45);background:var(--amber-soft);color:var(--amber);
+  font:inherit;font-size:11px;letter-spacing:.12em;padding:6px 12px;border-radius:7px;cursor:pointer}
+.fan{display:flex;align-items:center;gap:7px}
+.fanbars{display:flex;align-items:flex-end;gap:3px;height:22px}
+.fanbars i{display:block;width:5px;border-radius:1px;background:rgba(255,255,255,.10);height:40%}
+.fanbars i:nth-child(2){height:56%}
+.fanbars i:nth-child(3){height:72%}
+.fanbars i:nth-child(4){height:86%}
+.fanbars i:nth-child(5){height:100%}
+.fanbars i:nth-child(6){height:100%;opacity:.45}
+.fanbars i.on{background:var(--ink2)}
+.modes{display:flex;align-items:center;gap:6px}
+.cmode{appearance:none;border:1px solid var(--line);background:#101720;color:var(--dim);
+  font:inherit;font-size:10.5px;padding:6px 10px;border-radius:7px;cursor:pointer}
+.cmode[aria-pressed="true"]{color:var(--ink);border-color:var(--line2);background:#1A232D}
+.cmode:hover{color:var(--ink2)}
+
+/* ---------- 电台视图 ---------- */
+.radiogrid{flex:1;display:grid;grid-template-columns:284px 1fr;gap:12px;min-height:0}
+.stlist{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;
+  display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.stitem{appearance:none;border:0;background:transparent;color:var(--ink2);text-align:left;font:inherit;
+  padding:12px 13px;border-radius:7px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.stitem b{font-size:14px;font-weight:600;color:inherit;letter-spacing:.01em}
+.stitem span{font-size:10.5px;color:var(--dim2);letter-spacing:.03em}
+.stitem:hover{background:rgba(255,255,255,.04)}
+.stitem.on{background:var(--amber-soft);color:var(--amber)}
+.stitem.on span{color:rgba(242,168,84,.65)}
+.nowbig{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;
+  display:flex;flex-direction:column;min-height:0;gap:14px}
+.npwrap{flex:1;min-height:0;display:grid;grid-template-columns:318px 1fr;gap:30px;align-items:center}
+.cover{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0A1017;width:318px;height:100%;align-self:stretch}
+.cover svg{width:100%;height:100%;display:block}
+.covtag{position:absolute;left:14px;bottom:12px;font-size:10px;letter-spacing:.2em;color:#D8B27C}
+.npmeta{display:flex;flex-direction:column;min-width:0}
+.nprow{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim2);margin-top:6px;
+  font-variant-numeric:tabular-nums}
+.bigcover{display:flex;flex-direction:column;gap:5px}
+.amb{font-size:10.5px;color:var(--dim);letter-spacing:.12em}
+.bigcover b{font-size:40px;font-weight:600;line-height:1.08;letter-spacing:-.01em;color:var(--ink)}
+.by{font-size:12.5px;color:var(--dim)}
+.bigeq{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:22px}
+.bigeq i{flex:1;border-radius:2px;height:34%;
+  background:linear-gradient(180deg,rgba(242,168,84,.9),rgba(242,168,84,.14));
+  animation:eq 1.4s ease-in-out infinite alternate}
+.bigeq i:nth-child(3n){animation-delay:.22s}
+.bigeq i:nth-child(3n+1){animation-delay:.44s}
+.bigeq i:nth-child(4n){animation-delay:.12s}
+.bigprog{height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:24px;overflow:hidden}
+.bigprog i{display:block;height:100%;width:38%;background:var(--amber);border-radius:2px}
+.bigctl{display:flex;align-items:center;gap:12px;margin-top:18px}
+.bigctl button{appearance:none;border:1px solid var(--line2);background:#131A21;color:var(--ink2);
+  width:46px;height:38px;border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.bigctl button svg{width:17px;height:17px;stroke-width:1.8}
+.bigctl button:hover{color:var(--ink)}
+.bigctl .bigplay{width:76px;background:var(--amber-soft);border-color:rgba(242,168,84,.45);color:var(--amber)}
+.srcrow{display:flex;align-items:center;gap:8px;margin-top:20px}
+.src{font-size:11px;color:var(--dim);padding:6px 12px;border-radius:7px;
+  border:1px solid var(--line);background:#0E151C;cursor:pointer}
+.src.on{color:var(--amber);border-color:rgba(242,168,84,.42);background:var(--amber-soft)}
+.srcrow .aux{margin-left:auto;font-size:10.5px;color:var(--dim2);letter-spacing:.04em}
+
+/* ---------- 卡车视图 ---------- */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:0 0 auto}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 14px;
+  display:flex;flex-direction:column;gap:9px}
+.tl{font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+.tv{display:flex;align-items:baseline;gap:3px}
+.tv b{font-size:31px;font-weight:600;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.tv i{font-style:normal;font-size:12px;color:var(--dim)}
+.tbar{height:4px;border-radius:2px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.tbar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.tf{font-size:10.5px;color:var(--dim2);line-height:1.45}
+.card.wide{flex:0 0 auto}
+.spark svg{width:100%;height:92px;display:block}
+.sparklab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim2);margin-top:4px}
+.kv2{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 18px;
+  display:flex;flex-direction:column;justify-content:space-between}
+.kv2 .kvrow{padding:11px 0}
+.kv2 .kvrow .n{font-size:12.5px;color:var(--ink2)}
+.kv2 .lead{height:1px;border-bottom:1px dotted rgba(255,255,255,.14);align-self:end;margin-bottom:5px}
+
+/* ---------- 设置视图 ---------- */
+.setlist{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:2px 20px;display:flex;flex-direction:column;overflow:hidden}
+.srow{flex:1;display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:10px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.sl{display:flex;flex-direction:column;gap:3px}
+.sl b{font-size:14px;font-weight:600;color:var(--ink)}
+.sl span{font-size:11.5px;color:var(--dim)}
+.sw{appearance:none;width:42px;height:23px;border-radius:12px;background:#161F28;
+  border:1px solid var(--line2);position:relative;cursor:pointer;flex:0 0 auto}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;
+  background:#6C7884;transition:left .16s,background .16s}
+.sw[aria-pressed="true"]{background:var(--amber-soft);border-color:rgba(242,168,84,.45)}
+.sw[aria-pressed="true"]::after{left:auto;right:2px;background:var(--amber)}
+.seg{display:flex;background:#0C1218;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:transparent;color:var(--dim);font:inherit;
+  font-size:11.5px;padding:8px 14px;cursor:pointer;letter-spacing:.02em}
+.seg button[aria-pressed="true"]{color:var(--amber);background:var(--amber-soft)}
+.slider{width:190px;height:4px;border-radius:2px;background:rgba(255,255,255,.08);position:relative}
+.slider i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--amber)}
+.slider em{position:absolute;top:50%;left:62%;transform:translate(-50%,-50%);
+  width:13px;height:13px;border-radius:50%;background:#E9EEF3;
+  box-shadow:0 0 0 1px rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.5)}
+
+/* ---------- 通用 ---------- */
+.pagetitle{display:flex;align-items:baseline;justify-content:space-between;flex:0 0 auto}
+.pagetitle .h{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:.01em}
+.pagetitle .s{font-size:11.5px;color:var(--dim)}
+.caption{margin-top:16px;font-size:12px;color:#5B6672;text-align:center;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){
+  .eq i{animation:none;height:56%}
+  .mapinner{transition:none}
+}
+
+/* ===== V1 新增：按键 / 后视（来自 V3） ===== */
+.k3view{flex:1;min-height:0;display:flex;overflow:hidden}
+.k3pane{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px}
+.k3-pagetitle{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex:0 0 auto}
+.k3-pagetitle .k3-h{font-size:15px;font-weight:600}
+.k3-pagetitle .k3-s{font-size:11.5px;color:var(--dim);text-align:right}
+/* ===== 卡片 ===== */
+.k3-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 14px;min-width:0}
+.k3-cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;gap:10px}
+.k3-cardhead .k3-t{font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+.k3-cardhead .k3-r{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.k3-cardhead .k3-r .k3-led{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(95,208,166,.5)}
+/* ===== 后视镜 ===== */
+.k3-mirrors{flex:1;min-height:0;display:grid;grid-template-columns:1.34fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+.k3-mirror{position:relative;border-radius:10px;overflow:hidden;background:#0B1117;border:1px solid var(--line);display:flex;flex-direction:column;cursor:pointer;transition:border-color .16s,box-shadow .16s}
+.k3-mirror.k3-big{grid-row:1 / 3}
+.k3-mirror .k3-bar{display:flex;align-items:center;gap:8px;padding:7px 11px;background:rgba(9,13,18,.92);border-bottom:1px solid var(--line);font-size:11px;color:var(--dim2);z-index:2}
+.k3-mirror .k3-bar .k3-nm{font-weight:600;color:var(--ink);font-size:12px}
+.k3-mirror .k3-bar .k3-mt{letter-spacing:.08em}
+.k3-mirror .k3-bar .k3-led{margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--cool);box-shadow:0 0 8px rgba(111,182,210,.5)}
+.k3-mirror .k3-bar .k3-tag{border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-size:9.5px}
+.k3-mirror .k3-feed{position:relative;flex:1;min-height:0;background:#0C1319}
+.k3-mirror .k3-feed svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.k3-mirror .k3-glass{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(118deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 32%),radial-gradient(120% 80% at 50% 0%,rgba(0,0,0,0) 40%,rgba(0,0,0,.5) 100%)}
+.k3-mirror.k3-active{border-color:rgba(242,168,84,.5);box-shadow:0 0 0 1px rgba(242,168,84,.35),0 0 26px -8px rgba(242,168,84,.4)}
+.k3-mirror .k3-hint{position:absolute;left:10px;bottom:8px;font-size:10px;color:rgba(231,237,242,.55);letter-spacing:.04em}
+/* ===== 按键盒 ===== */
+.k3-bbox{flex:1;min-height:0;min-width:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.k3-col{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow:hidden}
+.k3-turnrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.k3-tbtn{appearance:none;border:1px solid var(--line);background:#111820;border-radius:9px;height:66px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ink2);font:inherit;font-size:11.5px}
+.k3-tbtn svg{width:22px;height:22px;stroke-width:2}
+.k3-tbtn:hover{border-color:var(--line2)}
+.k3-tbtn[aria-pressed="true"]{border-color:rgba(95,208,166,.5);background:rgba(95,208,166,.12);color:var(--ok)}
+.k3-tbtn.k3-hz svg{color:inherit}
+.k3-tbtn.k3-hz[aria-pressed="true"]{border-color:rgba(228,112,92,.5);background:rgba(228,112,92,.12);color:var(--warn)}
+.k3-grille{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.k3-grille.k3-g3{grid-template-columns:repeat(3,1fr)}
+.k3-tg{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:9px;background:#111820;border:1px solid var(--line);
+  font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer;text-align:left;min-width:0}
+.k3-tg .k3-dot{width:7px;height:7px;border-radius:50%;background:#242E38;flex:0 0 auto;transition:.15s}
+.k3-tg .k3-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.k3-tg .k3-txt span{font-size:10px;color:var(--dim2);letter-spacing:.02em}
+.k3-tg:hover{border-color:var(--line2)}
+.k3-tg[aria-pressed="true"]{border-color:rgba(242,168,84,.38);background:var(--amber-soft);color:var(--ink)}
+.k3-tg[aria-pressed="true"] .k3-dot{background:var(--amber);box-shadow:0 0 9px rgba(242,168,84,.6)}
+.k3-seg{display:flex;background:#0C1218;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.k3-seg button{appearance:none;border:0;background:transparent;color:var(--dim);font:inherit;font-size:12px;padding:11px 0;cursor:pointer;flex:1}
+.k3-seg button[aria-pressed="true"]{color:var(--amber);background:var(--amber-soft)}
+.k3-lbl{font-size:10.5px;color:var(--dim2);margin:11px 0 7px;letter-spacing:.04em}
+.k3-stack{display:flex;flex-direction:column;gap:8px}
+.k3-wbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;width:100%;
+  background:#111820;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.k3-wbtn svg{width:16px;height:16px;color:var(--dim);stroke-width:1.8}
+.k3-wbtn:hover{border-color:var(--line2);color:var(--ink)}
+.k3-wbtn .k3-state{font-size:10.5px;color:var(--dim2);white-space:nowrap}
+.k3-wbtn[aria-pressed="true"]{border-color:rgba(242,168,84,.4);background:var(--amber-soft);color:var(--ink)}
+.k3-step{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;
+  background:#111820;border:1px solid var(--line)}
+.k3-step .k3-nm{font-size:11.5px;color:var(--ink2);text-align:center;letter-spacing:.02em}
+.k3-step .k3-nm em{font-style:normal;color:var(--dim2);font-size:10px;margin-left:4px}
+.k3-sbtn{appearance:none;border:1px solid var(--line2);background:#0C1218;color:var(--ink2);height:26px;border-radius:6px;
+  display:grid;place-items:center;cursor:pointer;font:inherit}
+.k3-sbtn svg{width:11px;height:11px;stroke-width:2}
+.k3-sbtn:hover{color:var(--ink)}
+.k3-note{font-size:10.5px;color:var(--dim2);line-height:1.55}
+.k3-mt{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 11px;display:flex;flex-direction:column;gap:6px}
+/* 后视页右列 · 机位翻页 */
+.k3-campage{grid-row:1 / 3;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden;touch-action:pan-y}
+.k3-campage .k3-slot{flex:1;min-height:0;display:flex}
+.k3-campage .k3-slot .k3-mirror{width:100%}
+.k3-campage .k3-slot .k3-mirror.k3-active{outline:1px solid var(--amber);outline-offset:-1px}
+.k3-dot{width:4px;height:24px;padding:0;border:0;border-radius:2px;background:rgba(255,255,255,.13);
+  cursor:pointer;transition:background .18s,box-shadow .18s}
+.k3-dot:focus-visible{outline:1px solid var(--amber);outline-offset:2px}
+
+.realmap{position:absolute;inset:0;background:#0B1117;z-index:1}
+.realmap .leaflet-container{background:#0B1117;font:inherit}
+.leaflet-control-attribution{display:none!important}
+.leaflet-control-zoom{display:none!important}
+.ets2-truck-marker{position:relative;width:0;height:0}
+.ets2-truck-arrow{position:absolute;left:-9px;top:-26px;width:0;height:0;
+  border-left:9px solid transparent;border-right:9px solid transparent;
+  border-bottom:18px solid #F2A854;transform-origin:9px 32px;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.ets2-truck-dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;
+  border-radius:50%;background:#F2A854;border:2px solid #fff;
+  box-shadow:0 0 0 4px rgba(242,168,84,.28)}
+/* ---------- 后视：视野 / 镜位控制 ---------- */
+.k3-mirrorctl{display:flex;gap:6px;align-items:center;margin:0 0 10px;flex-wrap:wrap}
+.k3-mirrorctl .mc-lb{font-size:10.5px;color:var(--dim);letter-spacing:.06em}
+.k3-mirrorctl button{
+  appearance:none;border:1px solid var(--line2);background:rgba(255,255,255,.03);
+  color:var(--ink2);border-radius:7px;padding:5px 10px;font:inherit;font-size:11px;
+  line-height:1;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.k3-mirrorctl button:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.k3-mirrorctl button.on{background:var(--amber-soft);border-color:rgba(242,168,84,.5);color:var(--amber)}
+.k3-mirrorctl .mc-sep{width:1px;height:14px;background:var(--line2);margin:0 3px}
+.k3-mirror .k3-feed.k3-zoom{overflow:hidden}
+.k3-mirror .k3-feed.k3-zoom img{transform-origin:50% 50%;will-change:transform}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="k3-i-hz" viewBox="0 0 24 24"><path d="M12 4.4 21.6 20H2.4z" fill="none"/><path d="M12 10.4v4.6" fill="none"/><circle cx="12" cy="17.4" r=".9" fill="currentColor"/></symbol>
+<symbol id="k3-i-left" viewBox="0 0 24 24"><path d="M15 4.5 5.5 12l9.5 7.5" fill="none"/></symbol>
+<symbol id="k3-i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none"/></symbol>
+<symbol id="k3-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none"/></symbol>
+<symbol id="k3-i-right" viewBox="0 0 24 24"><path d="M9 4.5 18.5 12 9 19.5" fill="none"/></symbol>
+<symbol id="k3-i-wiper" viewBox="0 0 24 24"><path d="M4 18.6 13.6 8" fill="none"/><path d="M8.6 17.2a7 7 0 0 1 11.8-4.6" fill="none"/><path d="M4 18.6v-3" fill="none"/></symbol>
+<linearGradient id="k3-road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#333F4B"/><stop offset="1" stop-color="#222C35"/></linearGradient>
+<symbol id="k3-scene-road" viewBox="0 0 320 220" preserveAspectRatio="none">
+    <rect width="320" height="220" fill="url(#k3-sky)"/>
+    <path d="M0 96 62 86 118 98 188 80 252 96 320 88V120H0z" fill="#141E27"/>
+    <rect y="112" width="320" height="108" fill="#0F1A18"/>
+    <path d="M0 220 132 112h56L320 220z" fill="url(#k3-road)"/>
+    <path d="M0 220 132 112h6L14 220zM320 220 188 112h-6L306 220z" fill="#C9D3DC" opacity=".5"/>
+    <path d="M158 118h4l-3 22h-6zM156 148h8l-4 26h-9zM154 186h11l-7 34h-12z" fill="#DCE4EB" opacity=".65"/>
+  </symbol>
+<linearGradient id="k3-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C3A46"/><stop offset=".55" stop-color="#18232C"/><stop offset="1" stop-color="#101820"/></linearGradient>
+
+  <defs>
+    <symbol id="i-nav" viewBox="0 0 24 24"><path d="M3.5 11.2 21 3l-6.2 18-2.6-7.4z" fill="none" stroke-linejoin="round"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="2.2" fill="none"/><path d="M7.6 9.2a6.6 6.6 0 0 1 8.8 0M4.4 6.1a11 11 0 0 1 15.2 0" fill="none"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.4 16.5V7.4h11.6v9.1M14 10.4h4.3l2.9 3.2v2.9" fill="none"/><circle cx="6.6" cy="17.4" r="1.9" fill="none"/><circle cx="17.4" cy="17.4" r="1.9" fill="none"/></symbol>
+    <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M16.6 7H20M4 12h4M11.6 12H20M4 17h10M17.6 17H20" fill="none"/><circle cx="14.4" cy="7" r="1.9" fill="none"/><circle cx="9.4" cy="12" r="1.9" fill="none"/><circle cx="15.4" cy="17" r="1.9" fill="none"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5z" fill="none" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9.5 5.5v13M14.5 5.5v13" fill="none"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6.5v11l-8.5-5.5z" fill="none"/><path d="M6 5.5v13" fill="none"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6.5v11l8.5-5.5z" fill="none"/><path d="M18 5.5v13" fill="none"/></symbol>
+    <symbol id="i-zin" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none"/><path d="M15.2 15.2 20 20M10.5 7.9v5.2M7.9 10.5h5.2" fill="none"/></symbol>
+    <symbol id="i-zout" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none"/><path d="M15.2 15.2 20 20M7.9 10.5h5.2" fill="none"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4 3.5 8.4 12 12.8 20.5 8.4zM3.5 15.4 12 19.8 20.5 15.4" fill="none"/></symbol>
+    <symbol id="i-turn-r" viewBox="0 0 24 24"><path d="M5 20v-7a5 5 0 0 1 5-5h6.5" fill="none"/><path d="M13 4.4 17.4 8 13 11.6" fill="none"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3.6v16.8M5 7.8l14 8.4M19 7.8 5 16.2" fill="none"/></symbol>
+    <symbol id="i-seat" viewBox="0 0 24 24"><path d="M6.5 20v-8.6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 2 2V20M6.5 16.4h8.6" fill="none"/><path d="M16.6 5.4c1.4 1 1.4 3 0 4M19.4 3.8c2.4 1.7 2.4 5.2 0 6.9" fill="none"/></symbol>
+    <symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none"/><path d="M12 12c0-4.4 1.4-6.6 3.4-5.6 1.9 1 1.2 3.9-3.4 5.6M12 12c-4.4 0-6.6 1.4-5.6 3.4 1 1.9 3.9 1.2 5.6-3.4M12 12c0 4.4 1.4 6.6 3.4 5.6" fill="none"/></symbol>
+    <symbol id="i-bt" viewBox="0 0 24 24"><path d="M8.4 7.2 15.6 16.8 12 20V4l3.6 3.2-7.2 9.6" fill="none"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4.6 9.4h3.2L12 6v12l-4.2-3.4H4.6z" fill="none"/><path d="M15.6 9a4 4 0 0 1 0 6M18.4 6.6a7.6 7.6 0 0 1 0 10.8" fill="none"/></symbol>
+  </defs>
+</svg>
+
+<div class="stage">
+  <div class="unit">
+    <div class="device">
+      <div class="screen">
+
+        <!-- 顶部状态条 -->
+        <header class="status">
+          <div class="clock"><b id="clock">03:42</b><span id="date">11月13日 周五</span></div>
+          <div class="dotsep"></div>
+          <div class="wx">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" fill="none" stroke-width="1.6" stroke="currentColor"/></svg>
+            <b>6°</b><i>车外 · 汉诺威 小雨</i>
+          </div>
+          <div class="dotsep"></div>
+          <div class="wx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s6.5-6.1 6.5-10.4A6.5 6.5 0 0 0 5.5 9.6C5.5 13.9 12 20 12 20z" fill="none" stroke-width="1.6" stroke="currentColor"/></svg><i>交货窗口 22:30 前</i></div>
+          <div class="grow"></div>
+          <div class="conn">
+            <span class="sig" title="信号"><i></i><i></i><i></i><i></i></span>
+            <span style="font-size:12px">4G</span>
+            <svg class="bt" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bt" xlink:href="#i-bt" stroke="currentColor" fill="none"/></svg>
+            <span style="font-size:12px;color:var(--ink2)">12.8 V</span>
+          </div>
+          <div class="profile"><div class="av">RW</div><span>R. Weber</span></div>
+        </header>
+
+        <div class="body">
+
+          <!-- 左侧功能坞 -->
+          <nav class="dock" aria-label="功能">
+            <button class="dk on" data-view="nav" aria-label="导航">
+              <svg viewBox="0 0 24 24"><use href="#i-nav" xlink:href="#i-nav" fill="none" stroke="currentColor"/></svg><span>导航</span>
+            </button>
+            <button class="dk" data-view="keys" aria-label="按键">
+              <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor"/><path d="M7 10h2M11 10h2M15 10h2M7 14h10" stroke="currentColor" fill="none"/></svg><span>按键</span>
+            </button>
+            <button class="dk" data-view="mirror" aria-label="后视">
+              <svg viewBox="0 0 24 24"><rect x="4" y="5" width="6.5" height="8" rx="1.5" fill="none" stroke="currentColor"/><rect x="13.5" y="5" width="6.5" height="8" rx="1.5" fill="none" stroke="currentColor"/><path d="M7.2 13v4M16.8 13v4" stroke="currentColor" fill="none"/></svg><span>后视</span>
+            </button>
+            <button class="dk" data-view="radio" aria-label="电台">
+              <svg viewBox="0 0 24 24"><use href="#i-radio" xlink:href="#i-radio" stroke="currentColor"/></svg><span>电台</span>
+            </button>
+            <button class="dk" data-view="truck" aria-label="卡车">
+              <svg viewBox="0 0 24 24"><use href="#i-truck" xlink:href="#i-truck" stroke="currentColor"/></svg><span>卡车</span>
+            </button>
+            <button class="dk" data-view="set" aria-label="设置">
+              <svg viewBox="0 0 24 24"><use href="#i-set" xlink:href="#i-set" stroke="currentColor"/></svg><span>设置</span>
+            </button>
+          </nav>
+
+          <!-- 中间主区 -->
+          <main class="main">
+
+            <!-- ===== 视图：导航 ===== -->
+            <section class="view on" id="v-nav">
+              <div class="mapwrap">
+                <div class="mapinner" id="mapinner">
+                  <div id="realmap" class="realmap"></div>
+                </div>
+                <div class="vignette" aria-hidden="true"></div>
+
+                <div class="eta">
+                  <div class="c"><span class="k">剩余</span><div class="v amber"><b>128</b><i>km</i></div></div>
+                  <div class="c"><span class="k">预计用时</span><div class="v"><b>1:42</b><i>小时</i></div></div>
+                  <div class="c"><span class="k">到达</span><div class="v"><b>20:14</b></div></div>
+                  <div class="c"><span class="k">交货</span><div class="v amber"><b>22:30</b></div></div>
+                </div>
+
+                <div class="mapscale"><span>2 km</span><span class="b"></span></div>
+                <div class="compass">N</div>
+
+                <div class="spd">
+                  <div class="ring">80</div>
+                  <div class="txt"><b>限速路段</b><span>雨 · 路面湿滑</span></div>
+                </div>
+
+                <div class="turn">
+                  <div class="arrow"><svg viewBox="0 0 24 24"><use href="#i-turn-r" xlink:href="#i-turn-r" fill="none" stroke="currentColor"/></svg></div>
+                  <div class="tt"><b>3.2 km 后 右转</b><span>进入 B 248 · 往 希尔德斯海姆 方向</span></div>
+                  <div class="lanes">
+                  <i><svg viewBox="0 0 24 24"><path d="M12 20V5.6M6.4 11 12 5l5.6 6" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg></i>
+                  <i class="on"><svg viewBox="0 0 24 24"><path d="M6.6 20v-7a4 4 0 0 1 4-4h5.4M12 4.6 17.4 9 12 13.4" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg></i>
+                  <i><svg viewBox="0 0 24 24"><path d="M12 20V5.6M6.4 11 12 5l5.6 6" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg></i>
+                </div>
+                </div>
+
+                <div class="mapctl">
+                  <button id="zin" aria-label="放大地图"><svg viewBox="0 0 24 24"><use href="#i-zin" xlink:href="#i-zin" stroke="currentColor"/></svg></button>
+                  <button id="zout" aria-label="缩小地图"><svg viewBox="0 0 24 24"><use href="#i-zout" xlink:href="#i-zout" stroke="currentColor"/></svg></button>
+                  <button aria-label="图层"><svg viewBox="0 0 24 24"><use href="#i-layers" xlink:href="#i-layers" stroke="currentColor"/></svg></button>
+                </div>
+              </div>
+            </section>
+
+            <!-- ===== 视图：电台 ===== -->
+<section class="view" id="v-keys"><div class="k3view"><div class="k3pane">
+<div class="k3-pagetitle"><span class="k3-h">按键盒</span><span class="k3-s" id="keyTip">点一下即触发游戏内按键 · 已映射 22 项</span></div>
+        <div class="k3-bbox">
+          <div class="k3-col">
+            <div class="k3-card" style="flex:1">
+              <div class="k3-cardhead"><span class="k3-t">转向 · 灯光</span><span class="k3-r" id="turnState">转向灯关闭</span></div>
+              <div class="k3-turnrow">
+                <button class="k3-tbtn" id="sigL" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#k3-i-left" xlink:href="#k3-i-left" stroke="currentColor"/></svg><span>左转向</span></button>
+                <button class="k3-tbtn k3-hz" id="sigH" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#k3-i-hz" xlink:href="#k3-i-hz" stroke="currentColor"/></svg><span>危险报警</span></button>
+                <button class="k3-tbtn" id="sigR" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#k3-i-right" xlink:href="#k3-i-right" stroke="currentColor"/></svg><span>右转向</span></button>
+              </div>
+              <div class="k3-lbl">灯光</div>
+              <div class="k3-grille k3-g3">
+                <button class="k3-tg" data-light="low" aria-pressed="true"><span class="k3-dot"></span><span class="k3-txt">近光<span>Low beam</span></span></button>
+                <button class="k3-tg" data-light="high" aria-pressed="false"><span class="k3-dot"></span><span class="k3-txt">远光<span>High beam</span></span></button>
+                <button class="k3-tg" data-light="fog" aria-pressed="true"><span class="k3-dot"></span><span class="k3-txt">雾灯<span>Fog</span></span></button>
+                <button class="k3-tg" data-light="dim" aria-pressed="false"><span class="k3-dot"></span><span class="k3-txt">示廓灯<span>Dim dip</span></span></button>
+                <button class="k3-tg" data-light="beacon" aria-pressed="false"><span class="k3-dot"></span><span class="k3-txt">信标灯<span>Beacon</span></span></button>
+                <button class="k3-tg" data-light="cabin" aria-pressed="true"><span class="k3-dot"></span><span class="k3-txt">室内灯<span>Cabin</span></span></button>
+              </div>
+            </div>
+            <div class="k3-card" style="flex:1">
+              <div class="k3-cardhead"><span class="k3-t">雨刷</span><span class="k3-r"><span class="k3-led"></span><span id="wiperState">低速 · 连续</span></span></div>
+              <div class="k3-seg" id="wiperSeg">
+                <button aria-pressed="false">关</button>
+                <button aria-pressed="false">间歇</button>
+                <button aria-pressed="true">低速</button>
+                <button aria-pressed="false">高速</button>
+              </div>
+              <div class="k3-stack" style="margin-top:11px">
+                <button class="k3-wbtn" id="washBtn"><span style="display:flex;align-items:center;gap:9px"><svg viewBox="0 0 24 24"><use href="#k3-i-wiper" xlink:href="#k3-i-wiper" stroke="currentColor"/></svg>前风挡喷水</span><span class="k3-state">喷水 0.6 s</span></button>
+              </div>
+              <p class="k3-note" style="margin-top:14px">雨刷档位与方向盘拨杆同步；停车自动降一档。<br>前风挡喷水与雨刷联动 0.6 s。</p>
+            </div>
+          </div>
+          <div class="k3-col">
+            <div class="k3-card" style="flex:1">
+              <div class="k3-cardhead"><span class="k3-t">底盘 · 挂车</span><span class="k3-r" id="mechState">2 项工作</span></div>
+              <div class="k3-grille">
+                <button class="k3-tg" data-key="brake" aria-pressed="false"><span class="k3-dot"></span><span class="k3-txt">手刹<span>已松开</span></span></button>
+                <button class="k3-tg" data-key="diff" aria-pressed="false"><span class="k3-dot"></span><span class="k3-txt">差速锁<span>未锁</span></span></button>
+                <button class="k3-tg" data-key="exhaust" aria-pressed="true"><span class="k3-dot"></span><span class="k3-txt">排气制动<span>开</span></span></button>
+                <button class="k3-tg" data-key="trBrake" aria-pressed="false"><span class="k3-dot"></span><span class="k3-txt">挂车制动<span>关</span></span></button>
+                <button class="k3-tg" data-key="legs" aria-pressed="false"><span class="k3-dot"></span><span class="k3-txt">支撑腿<span>收起</span></span></button>
+                <button class="k3-tg" data-key="couple" aria-pressed="true"><span class="k3-dot"></span><span class="k3-txt">挂车连接<span>已挂接</span></span></button>
+              </div>
+              <div class="k3-lbl">缓速器</div>
+              <div class="k3-step">
+                <button class="k3-sbtn" id="retDown" aria-label="缓速器降档"><svg viewBox="0 0 24 24"><use href="#k3-i-minus" xlink:href="#k3-i-minus" stroke="currentColor"/></svg></button>
+                <span class="k3-nm">缓速器 <em id="retTxt">2 档 · 340 kW</em></span>
+                <button class="k3-sbtn" id="retUp" aria-label="缓速器升档"><svg viewBox="0 0 24 24"><use href="#k3-i-plus" xlink:href="#k3-i-plus" stroke="currentColor"/></svg></button>
+              </div>
+            </div>
+            <div class="k3-card" style="flex:1">
+              <div class="k3-cardhead"><span class="k3-t">车门 · 车窗</span><span class="k3-r" id="doorState">1 处开启</span></div>
+              <div class="k3-grille">
+                <button class="k3-tg" data-door="1" aria-pressed="false" data-on="已开启" data-off="已关闭"><span class="k3-dot"></span><span class="k3-txt">驾驶门<span>左前</span></span></button>
+                <button class="k3-tg" data-door="1" aria-pressed="false" data-on="已开启" data-off="已关闭"><span class="k3-dot"></span><span class="k3-txt">副驾门<span>右前</span></span></button>
+                <button class="k3-tg" data-door="1" aria-pressed="false" data-on="降下" data-off="升起"><span class="k3-dot"></span><span class="k3-txt">车窗<span>驾驶侧</span></span></button>
+                <button class="k3-tg" data-door="1" aria-pressed="true" data-on="已开启" data-off="已关闭"><span class="k3-dot"></span><span class="k3-txt">天窗<span>换气</span></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+  </div></div></section>
+<section class="view" id="v-mirror"><div class="k3view"><div class="k3pane">
+<div class="k3-pagetitle"><span class="k3-h">后视镜</span><span class="k3-s" id="mirrorTip">当前主视图：主镜 · 左</span></div>
+        <div class="k3-mirrorctl" id="mirrorctl">
+          <span class="mc-lb">视野</span>
+          <button data-fov="full" class="on">全景</button>
+          <button data-fov="left">左镜</button>
+          <button data-fov="right">右镜</button>
+          <button data-fov="custom">自定义</button>
+          <span class="mc-sep"></span>
+          <span class="mc-lb">镜位</span>
+          <button id="mirCycle">切换 F2</button>
+          <button id="mirReconnect">重连</button>
+        </div>
+        <div class="k3-mirrors">
+          <div class="k3-mirror k3-big k3-active" id="bigmirror" data-mirror="主镜 · 左">
+            <div class="k3-bar"><span class="k3-nm" id="bignm">主镜 · 左</span><span class="k3-mt" id="bigmt">M1</span><span class="k3-led"></span><span class="k3-tag" id="bigtag">镜像</span></div>
+            <div class="k3-feed">
+              <svg viewBox="0 0 320 340" preserveAspectRatio="xMidYMax slice">
+                <rect width="320" height="340" fill="url(#k3-sky)"/>
+                <path d="M0 120 L70 104 L132 122 L196 100 L262 120 L320 108 V150 H0 Z" fill="#16202A"/>
+                <rect y="140" width="320" height="200" fill="#0F1A18"/>
+                <path d="M0 340 L134 142 L186 142 L320 340 Z" fill="url(#k3-road)"/>
+                <path d="M0 340 L134 142 L140 142 L16 340 Z M320 340 L186 142 L180 142 L304 340 Z" fill="#C9D3DC" opacity=".45"/>
+                <path d="M158 150 L162 150 L157 192 L151 192 Z M156 208 L166 208 L160 268 L148 268 Z M154 288 L168 288 L160 340 L144 340 Z" fill="#DCE4EB" opacity=".55"/>
+                <!-- 后车 -->
+                <g transform="translate(142 176)"><rect width="34" height="27" rx="2" fill="#1E2933" stroke="#33414F"/><rect x="3" y="4" width="28" height="11" fill="#0F1822"/><rect x="3" y="19" width="9" height="4.5" rx="1" fill="#E4705C"/><rect x="22" y="19" width="9" height="4.5" rx="1" fill="#E4705C"/></g>
+                <!-- 自身车身侧沿 -->
+                <path d="M258 340 L300 196 L320 188 V340 Z" fill="#131C25"/>
+              </svg>
+              <div class="k3-glass"></div><span class="k3-hint" id="bighint">视野正常 · 无遮挡</span>
+            </div>
+          </div>
+          <div class="k3-campage" id="campage" aria-label="机位翻页"></div>
+        </div>
+  </div></div></section>
+            <section class="view" id="v-radio">
+              <div class="pagetitle"><span class="h">电台</span><span class="s">FM 天线 · 信号良好</span></div>
+              <div class="radiogrid">
+                <div class="stlist">
+                  <button class="stitem on"><b>NDR 1</b><span>Niedersachsen · 88.6</span></button>
+                  <button class="stitem"><b>WDR 2</b><span>Rheinland · 92.4</span></button>
+                  <button class="stitem"><b>Radio Bob!</b><span>Rock · 96.8</span></button>
+                  <button class="stitem"><b>Bayern 3</b><span>Bayern · 101.2</span></button>
+                  <button class="stitem"><b>Antenne</b><span>Niedersachsen · 104.6</span></button>
+                  <button class="stitem"><b>NDR Info</b><span>Nachrichten · 92.0</span></button>
+                  <button class="stitem"><b>Deutschlandfunk</b><span>Kultur · 89.4</span></button>
+                  <button class="stitem"><b>USB 音频</b><span>已连接 · 挂车线束</span></button>
+                </div>
+                <div class="nowbig">
+                  <div class="npwrap">
+                    <div class="cover">
+                      <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                        <rect width="200" height="200" fill="#0A1017"/>
+                        <g stroke="rgba(255,255,255,.05)" stroke-width="1">
+                          <path d="M0 34h200M0 68h200M0 102h200M0 136h200M0 170h200"/>
+                        </g>
+                        <g fill="none" stroke="#F2A854" stroke-linecap="round">
+                          <path d="M-10 196C40 150 110 210 210 150" stroke-width="3.2"/>
+                          <path d="M-10 166C40 120 110 180 210 120" stroke-width="2.8" opacity=".8"/>
+                          <path d="M-10 136C40 90 110 150 210 90" stroke-width="2.4" opacity=".6"/>
+                          <path d="M-10 106C40 60 110 120 210 60" stroke-width="2" opacity=".42"/>
+                          <path d="M-10 76C40 30 110 90 210 30" stroke-width="1.8" opacity=".28"/>
+                        </g>
+                      </svg>
+                      <span class="covtag">AUTOBAHN</span>
+                    </div>
+                    <div class="npmeta">
+                      <span class="amb">正在播放 · NDR 1 · FM 88.6</span>
+                      <b>Autobahn</b>
+                      <span class="by">Kraftwerk · 1974 · 电台版</span>
+                      <div class="bigwave" id="bigwave"></div>
+                      <div class="bigprog"><i id="bigbar"></i></div>
+                      <div class="nprow"><span>2:01</span><span>3:04</span></div>
+                      <div class="bigctl">
+                        <button aria-label="上一首"><svg viewBox="0 0 24 24"><use href="#i-prev" xlink:href="#i-prev" stroke="currentColor"/></svg></button>
+                        <button class="bigplay" id="bigPlay" aria-label="播放或暂停"><svg viewBox="0 0 24 24"><use href="#i-pause" xlink:href="#i-pause" stroke="currentColor"/></svg></button>
+                        <button aria-label="下一首"><svg viewBox="0 0 24 24"><use href="#i-next" xlink:href="#i-next" stroke="currentColor"/></svg></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="srcrow">
+                    <span class="src on">电台</span><span class="src">蓝牙</span><span class="src">USB</span>
+                    <span class="aux">AUX 输出 · 24 W · 立体声</span>
+                  </div>
+                </div>
+              </section>
+
+            <!-- ===== 视图：卡车 ===== -->
+            <section class="view" id="v-truck">
+              <div class="pagetitle"><span class="h">卡车状态</span><span class="s">MAN TGX 18.510 · 6×2 · 冷藏挂车</span></div>
+              <div class="tiles">
+                <div class="tile">
+                  <span class="tl">柴油</span>
+                  <div class="tv"><b>68</b><i>%</i></div>
+                  <div class="tbar"><i style="width:68%;background:var(--amber)"></i></div>
+                  <span class="tf">812 km 续航 · 480 L 箱</span>
+                </div>
+                <div class="tile">
+                  <span class="tl">AdBlue</span>
+                  <div class="tv"><b>42</b><i>%</i></div>
+                  <div class="tbar"><i style="width:42%;background:#5AA9C9"></i></div>
+                  <span class="tf">约 620 km · 消耗 6.2% /100</span>
+                </div>
+                <div class="tile">
+                  <span class="tl">载荷</span>
+                  <div class="tv"><b>22.4</b><i>t</i></div>
+                  <div class="tbar"><i style="width:56%;background:var(--ink2)"></i></div>
+                  <span class="tf">上限 40 t · 挂车冷藏 0°C</span>
+                </div>
+                <div class="tile">
+                  <span class="tl">胎压</span>
+                  <div class="tv"><b>8.6</b><i>bar</i></div>
+                  <div class="tbar"><i style="width:88%;background:var(--ok)"></i></div>
+                  <span class="tf">全轴正常 · 温度 34°C</span>
+                </div>
+              </div>
+
+              <div class="card wide">
+                <div class="cardhead"><span class="t">油耗</span><span class="r">最近 300 km · 28.4 L/100km</span></div>
+                <div class="spark">
+                  <svg viewBox="0 0 680 118" preserveAspectRatio="none" aria-hidden="true">
+                    <g stroke="rgba(255,255,255,.07)" stroke-width="1">
+                      <path d="M0 18h680M0 50h680M0 82h680M0 112h680"/>
+                    </g>
+                    <path d="M0 78 42 72 84 88 126 64 168 76 210 56 252 72 294 50 336 68 378 46 420 64 462 42 504 58 546 36 588 54 630 32 672 46 680 42 680 112 0 112z" fill="rgba(242,168,84,.09)"/>
+                    <path d="M0 78 42 72 84 88 126 64 168 76 210 56 252 72 294 50 336 68 378 46 420 64 462 42 504 58 546 36 588 54 630 32 672 46 680 42" fill="none" stroke="#F2A854" stroke-width="2.2"/>
+                    <circle cx="672" cy="46" r="3.6" fill="#F2A854"/>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="kv2">
+                <div class="kvrow"><span class="n">总里程</span><div class="lead"></div><b>184,320 km</b></div>
+                <div class="kvrow"><span class="n">下次保养</span><div class="lead"></div><b>12,400 km</b></div>
+                <div class="kvrow"><span class="n">挂车制动</span><div class="lead"></div><b>正常</b></div>
+                <div class="kvrow"><span class="n">尿素液位</span><div class="lead"></div><b>自检通过</b></div>
+                
+              </div>
+            </section>
+
+            <!-- ===== 视图：设置 ===== -->
+            <section class="view" id="v-set">
+              <div class="pagetitle"><span class="h">设置</span><span class="s">驾驶员配置 · R. Weber</span></div>
+              <div class="setlist">
+                <div class="srow"><div class="sl"><b>车道偏离预警</b><span>压线时方向盘轻微振动</span></div><button class="sw" aria-pressed="true" aria-label="车道偏离预警"></button></div>
+                <div class="srow"><div class="sl"><b>疲劳驾驶提醒</b><span>连续驾驶 4 小时后提示休息</span></div><button class="sw" aria-pressed="true" aria-label="疲劳驾驶提醒"></button></div>
+                <div class="srow"><div class="sl"><b>自动大灯</b><span>隧道与黄昏自动开启</span></div><button class="sw" aria-pressed="true" aria-label="自动大灯"></button></div>
+                <div class="srow"><div class="sl"><b>雨量感应雨刷</b><span>随车速调整刮刷频率</span></div><button class="sw" aria-pressed="false" aria-label="雨量感应雨刷"></button></div>
+                <div class="srow"><div class="sl"><b>空气悬挂高度</b><span>装卸货时可整体降低</span></div>
+                  <div class="seg"><button class="segon" aria-pressed="true">标准</button><button aria-pressed="false">低位</button><button aria-pressed="false">装卸</button></div>
+                </div>
+                <div class="srow"><div class="sl"><b>屏幕亮度</b><span>随环境光自动调节</span></div>
+                  <div class="slider"><i style="width:62%"></i><em></em></div>
+                </div>
+              </div>
+            </section>
+
+          </main>
+
+          <!-- 右侧信息栏 -->
+          <aside class="rail">
+            <div class="card media">
+              <div class="cardhead"><span class="t">电台</span><span class="r"><span class="led"></span>NDR 1 · 88.6</span></div>
+              <div class="track"><b>Autobahn</b><span>Kraftwerk</span></div>
+              <div class="wave" id="wave"></div>
+              <div class="prog"><i id="progbar" style="width:38%"></i></div>
+              <div class="times"><span id="tcur">1:12</span><span>3:04</span></div>
+              <div class="mctl">
+                <button aria-label="上一首"><svg viewBox="0 0 24 24"><use href="#i-prev" xlink:href="#i-prev" stroke="currentColor"/></svg></button>
+                <button class="play" id="playBtn" aria-label="播放或暂停"><svg viewBox="0 0 24 24"><use href="#i-pause" xlink:href="#i-pause" stroke="currentColor"/></svg></button>
+                <button aria-label="下一首"><svg viewBox="0 0 24 24"><use href="#i-next" xlink:href="#i-next" stroke="currentColor"/></svg></button>
+              </div>
+            </div>
+
+            <div class="card" style="flex:1">
+              <div class="cardhead"><span class="t">卡车</span><span class="r"><span class="led"></span>系统正常</span></div>
+              <div class="kv">
+                <div class="kvrow big"><span class="n">柴油</span><div class="bar"><i style="width:68%;background:var(--amber)"></i></div><b>68%</b></div>
+                <div class="kvrow"><span class="n">AdBlue</span><div class="bar"><i style="width:42%;background:#5AA9C9"></i></div><b>42%</b></div>
+                <div class="kvrow"><span class="n">载荷</span><div class="bar"><i style="width:56%;background:var(--ink2)"></i></div><b>22.4 t</b></div>
+                <div class="kvrow"><span class="n">胎压</span><div class="bar"><i style="width:88%;background:var(--ok)"></i></div><b>8.6 bar</b></div>
+              </div>
+              <div class="hr"></div>
+              <div class="mini"><span>续航</span><b>812 km</b></div>
+              <div class="mini" style="margin-top:8px"><span>挂车温度</span><b>0 °C · 冷藏</b></div>
+              <div class="mini" style="margin-top:8px"><span>巡航设定</span><b>85 km/h</b></div>
+              <div class="hr"></div>
+              <div class="cardhead" style="margin-bottom:9px"><span class="t">当前任务</span><span class="r" style="color:var(--amber)">送货中</span></div>
+              <div class="jobroute"><b>卡塞尔</b><svg class="jarrow" viewBox="0 0 24 24"><path d="M4 12h15M14 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor"/></svg><b>汉诺威</b></div>
+              <div class="jobbar"><i style="width:32%"></i></div>
+              <div class="mini"><span>已行驶 493 km · 剩余 128 km</span><b>32%</b></div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- 底部空调条 -->
+        <footer class="climate">
+          <div class="side">
+            <button class="cbtn cl-temp" data-side="L" data-dir="-1" aria-label="驾驶席降温"><svg viewBox="0 0 24 24"><use href="#i-minus" xlink:href="#i-minus" stroke="currentColor"/></svg></button>
+            <div class="temp"><b id="tL">22.0</b><span>°C</span></div>
+            <button class="cbtn cl-temp" data-side="L" data-dir="1" aria-label="驾驶席升温"><svg viewBox="0 0 24 24"><use href="#i-plus" xlink:href="#i-plus" stroke="currentColor"/></svg></button>
+            <button class="seatchip" aria-pressed="true" aria-label="驾驶席座椅加热">座椅加热 2 档</button>
+          </div>
+
+          <div class="mid">
+            <button class="auto" aria-label="自动空调">AUTO</button>
+            <div class="fan">
+              <button class="cbtn" id="fanDown" aria-label="风量减小"><svg viewBox="0 0 24 24"><use href="#i-minus" xlink:href="#i-minus" stroke="currentColor"/></svg></button>
+              <div class="fanbars" id="fanbars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+              <button class="cbtn" id="fanUp" aria-label="风量增大"><svg viewBox="0 0 24 24"><use href="#i-plus" xlink:href="#i-plus" stroke="currentColor"/></svg></button>
+            </div>
+            <div class="modes">
+              <button class="cmode" aria-pressed="true">前除霜</button>
+              <button class="cmode" aria-pressed="false">吹面</button>
+              <button class="cmode" aria-pressed="true">A/C</button>
+              <button class="cmode" aria-pressed="false">内循环</button>
+            </div>
+          </div>
+
+          <div class="side right">
+            <button class="seatchip" aria-pressed="true" aria-label="副驾座椅加热">座椅加热 1 档</button>
+            <button class="cbtn cl-temp" data-side="R" data-dir="-1" aria-label="副驾降温"><svg viewBox="0 0 24 24"><use href="#i-minus" xlink:href="#i-minus" stroke="currentColor"/></svg></button>
+            <div class="temp"><b id="tR">21.5</b><span>°C</span></div>
+            <button class="cbtn cl-temp" data-side="R" data-dir="1" aria-label="副驾升温"><svg viewBox="0 0 24 24"><use href="#i-plus" xlink:href="#i-plus" stroke="currentColor"/></svg></button>
+          </div>
+        </footer>
+
+      </div>
+    </div>
+    <p class="caption">欧卡中控 · 1280 × 720 设计稿 · 界面数值为示意数据</p>
+</div>
+<script>
+(function(){
+  /* ---------- 缩放适配 ---------- */
+  var unit = document.querySelector(".unit");
+  function fit(){
+    var w = window.innerWidth - 56, h = window.innerHeight - 96;
+    var s = Math.min(w / 1310, h / 761, 1.35);
+    unit.style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit); fit();
+
+  /* ---------- 时钟 ---------- */
+  var clock = document.getElementById("clock"), dateEl = document.getElementById("date");
+  function tick(){
+    var d = new Date();
+    var hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+    clock.textContent = hh + ":" + mm;
+    var wk = ["周日","周一","周二","周三","周四","周五","周六"][d.getDay()];
+    dateEl.textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日 " + wk;
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- 视图切换 ---------- */
+  var views = { nav: "v-nav", keys: "v-keys", mirror: "v-mirror", radio: "v-radio", truck: "v-truck", set: "v-set" };
+  document.querySelectorAll(".dk").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".dk").forEach(function(b){ b.classList.remove("on"); });
+      btn.classList.add("on");
+      var id = views[btn.dataset.view];
+      document.querySelectorAll(".view").forEach(function(v){ v.classList.toggle("on", v.id === id); });
+      var railEl = document.querySelector(".rail");
+      if(railEl) railEl.classList.toggle("compact", btn.dataset.view === "radio");
+      // 切回导航页时刷新 Leaflet 尺寸（隐藏容器尺寸为 0，需重算）
+      if (btn.dataset.view === "nav" && window.__ets2Map) {
+        setTimeout(function(){ window.__ets2Map.invalidateSize(); }, 60);
+      }
+    });
+  });
+
+  /* ---------- 地图缩放（交给 Leaflet 控制） ---------- */
+  var zin = document.getElementById("zin"), zout = document.getElementById("zout");
+  function mapZoom(delta){
+    var m = window.__ets2Map;
+    if (m) m.setZoom(Math.max(4, Math.min(18, m.getZoom() + delta)));
+  }
+  zin.addEventListener("click", function(){ mapZoom(1); });
+  zout.addEventListener("click", function(){ mapZoom(-1); });
+
+  /* ---------- 波形 ---------- */
+  function buildWave(el, count){
+    if(!el) return [];
+    var arr = [];
+    for(var i = 0; i < count; i++){
+      var bar = document.createElement("i");
+      var lvl = 22 + Math.abs(Math.sin(i * 1.7)) * 58 + Math.random() * 18;
+      bar.style.height = Math.min(96, lvl) + "%";
+      el.appendChild(bar); arr.push(bar);
+    }
+    return arr;
+  }
+  var wbars = buildWave(document.getElementById("wave"), 34);
+  var bwbars = buildWave(document.getElementById("bigwave"), 52);
+  var bigbar = document.getElementById("bigbar");
+  function paintWave(){
+    var cut = Math.round(wbars.length * prog / 100);
+    wbars.forEach(function(el, i){
+      el.style.background = i < cut ? "rgba(242,168,84,.82)" : "rgba(255,255,255,.12)";
+    });
+    var bcut = Math.round(bwbars.length * prog / 100);
+    bwbars.forEach(function(el, i){
+      el.style.background = i < bcut ? "rgba(242,168,84,.92)" : "rgba(255,255,255,.12)";
+    });
+    if(bigbar) bigbar.style.width = prog + "%";
+  }
+
+  /* ---------- 媒体 ---------- */
+  var playing = true, prog = 38, durSec = 304;
+  var playBtn = document.getElementById("playBtn");
+  var bar = document.getElementById("progbar"), cur = document.getElementById("tcur");
+  var playIcon = playBtn.querySelector("use");
+  function fmt(s){ var m = Math.floor(s / 60), r = Math.round(s % 60); return m + ":" + String(r).padStart(2, "0"); }
+  function paint(){ bar.style.width = prog + "%"; cur.textContent = fmt(durSec * prog / 100); paintWave(); }
+  function setPlaying(v){
+    playing = v;
+
+    playIcon.setAttribute("href", v ? "#i-pause" : "#i-play");
+    playIcon.setAttribute("xlink:href", v ? "#i-pause" : "#i-play");
+  }
+  playBtn.addEventListener("click", function(){ setPlaying(!playing); });
+  setInterval(function(){
+    if(!playing) return;
+    prog = prog >= 100 ? 0 : prog + (100 / durSec);
+    paint();
+  }, 1000);
+
+  /* ---------- 空调 ---------- */
+  var temp = { L: 22.0, R: 21.5 };
+  document.querySelectorAll(".cl-temp").forEach(function(b){
+    b.addEventListener("click", function(){
+      var side = b.dataset.side, d = parseFloat(b.dataset.dir);
+      temp[side] = Math.min(28, Math.max(16, temp[side] + 0.5 * d));
+      document.getElementById("t" + side).textContent = temp[side].toFixed(1);
+    });
+  });
+
+  var fan = 3, bars = document.querySelectorAll("#fanbars i");
+  function paintFan(){
+    bars.forEach(function(el, i){ el.classList.toggle("on", i < fan); });
+  }
+  document.getElementById("fanUp").addEventListener("click", function(){ fan = Math.min(6, fan + 1); paintFan(); });
+  document.getElementById("fanDown").addEventListener("click", function(){ fan = Math.max(1, fan - 1); paintFan(); });
+  paintFan();
+
+  document.querySelectorAll(".cmode, .seatchip, .auto").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(b.classList.contains("auto")) return;
+      var on = b.getAttribute("aria-pressed") === "true";
+      b.setAttribute("aria-pressed", on ? "false" : "true");
+    });
+  });
+
+  /* ---------- 设置开关 ---------- */
+  document.querySelectorAll(".sw").forEach(function(b){
+    b.addEventListener("click", function(){
+      b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    });
+  });
+  document.querySelectorAll(".seg button").forEach(function(b){
+    b.addEventListener("click", function(){
+      b.parentNode.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", "false"); });
+      b.setAttribute("aria-pressed", "true");
+    });
+  });
+  document.querySelectorAll(".stitem, .src").forEach(function(b){
+    b.addEventListener("click", function(){
+      b.parentNode.querySelectorAll(".stitem, .src").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+    });
+  });
+
+  var bigPlay = document.getElementById("bigPlay");
+  if(bigPlay){
+    bigPlay.addEventListener("click", function(){ setPlaying(!playing); });
+  }
+})();
+</script>
+<script>
+  /* ===== V1 新增视图：按键 / 后视 ===== */
+  (function(){
+    var V = document.getElementById("v-keys"), M = document.getElementById("v-mirror");
+    if(!V || !M) return;
+
+    /* ---- 转向 ---- */
+    var st = { left:false, right:false, hazard:false };
+    var sigL=V.querySelector("#sigL"), sigR=V.querySelector("#sigR"), sigH=V.querySelector("#sigH");
+    var turnState=V.querySelector("#turnState");
+    function paintTurn(){
+      var l=st.left, h=st.hazard, r=st.right;
+      sigL.setAttribute("aria-pressed", l?"true":"false");
+      sigR.setAttribute("aria-pressed", r?"true":"false");
+      sigH.setAttribute("aria-pressed", h?"true":"false");
+      turnState.textContent = h?"危险报警灯开启":(l?"左转向开启":(r?"右转向开启":"转向灯关闭"));
+    }
+    sigL.addEventListener("click", function(){ st.left=!st.left; st.right=false; paintTurn(); });
+    sigR.addEventListener("click", function(){ st.right=!st.right; st.left=false; paintTurn(); });
+    sigH.addEventListener("click", function(){ st.hazard=!st.hazard; paintTurn(); });
+
+    /* ---- 灯光 / 底盘 / 车门：单键开关 ---- */
+    V.querySelectorAll("[data-light]").forEach(function(b){
+      b.addEventListener("click", function(){
+        b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")==="true"?"false":"true");
+      });
+    });
+    var KEYTXT = { brake:["已松开","已拉起"], diff:["未锁","已锁"], exhaust:["开","关"],
+                   trBrake:["关","开"], legs:["收起","放下"], couple:["已挂接","未挂接"] };
+    V.querySelectorAll("[data-key]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var on = b.getAttribute("aria-pressed")!=="true";
+        b.setAttribute("aria-pressed", on?"true":"false");
+        var t=KEYTXT[b.dataset.key], sub=b.querySelector(".k3-txt span");
+        if(t && sub) sub.textContent = on? t[1] : t[0];
+      });
+    });
+    V.querySelectorAll("[data-door]").forEach(function(b){
+      b.addEventListener("click", function(){
+        b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")==="true"?"false":"true");
+        var open = [].filter.call(V.querySelectorAll("[data-door]"), function(x){
+          return x.getAttribute("aria-pressed")==="true"; }).length;
+        V.querySelector("#doorState").textContent = open? open+" 处开启" : "全部关闭";
+      });
+    });
+
+    /* ---- 雨刷档位 ---- */
+    var WS = ["关","间歇 · 连续","低速 · 连续","高速 · 连续"];
+    var seg = V.querySelector("#wiperSeg"), wstate = V.querySelector("#wiperState");
+    [].forEach.call(seg.querySelectorAll("button"), function(b, i){
+      b.addEventListener("click", function(){
+        [].forEach.call(seg.querySelectorAll("button"), function(x){ x.setAttribute("aria-pressed","false"); });
+        b.setAttribute("aria-pressed","true");
+        wstate.textContent = WS[i];
+      });
+    });
+    var wash = V.querySelector("#washBtn");
+    wash.addEventListener("click", function(){
+      wash.setAttribute("aria-pressed","true");
+      setTimeout(function(){ wash.setAttribute("aria-pressed","false"); }, 600);
+    });
+
+    /* ---- 缓速器 ---- */
+    var ret = 2, retTxt = V.querySelector("#retTxt");
+    function paintRet(){ retTxt.textContent = ret + " 档 · " + (ret*170) + " kW"; }
+    V.querySelector("#retUp").addEventListener("click", function(){ ret=Math.min(6,ret+1); paintRet(); });
+    V.querySelector("#retDown").addEventListener("click", function(){ ret=Math.max(0,ret-1); paintRet(); });
+
+    /* ---- 后视：机位翻页 + 大镜放大选中 ---- */
+    var CAMS = [
+    ["驾驶室","#1",'<use href="#k3-scene-road" xlink:href="#k3-scene-road"/><path d="M0 160 62 120h196L320 160z" fill="#0B1117"/><path d="M0 160 62 120v-14l-18-10V160zM320 160 258 120v-14l18-10V160z" fill="#101922"/>'],
+    ["车外跟随","#2",'<use href="#k3-scene-road" xlink:href="#k3-scene-road"/><path d="M0 160 96 128h128L320 160z" fill="#0B1117"/><path d="M0 160 96 128v-9L0 158zM320 160 224 128v-9l96 39z" fill="#101922"/>'],
+    ["环视","#3",'<use href="#k3-scene-road" xlink:href="#k3-scene-road"/><g transform="translate(124 72)"><rect width="72" height="36" rx="3" fill="#1B2530" stroke="#2C3946"/><rect x="8" y="6" width="30" height="13" rx="2" fill="#121A22"/><circle cx="14" cy="37" r="4" fill="#0C1319"/><circle cx="58" cy="37" r="4" fill="#0C1319"/></g>'],
+    ["车头","#4",'<use href="#k3-scene-road" xlink:href="#k3-scene-road"/><circle cx="160" cy="84" r="12" fill="none" stroke="#F2A854" stroke-width="1.4"/><path d="M160 68v-8M160 108v8M144 84h-8M184 84h8" stroke="#F2A854" stroke-opacity=".55" fill="none"/>'],
+    ["顶部俯视","#5",'<rect width="320" height="160" fill="#101A18"/><path d="M130 0h60L208 160H112z" fill="url(#road)"/><path d="M158 18h4l-2 32h-3zM158 62h6l-4 42h-6z" fill="#DCE4EB" opacity=".6"/><rect x="148" y="96" width="24" height="42" rx="3" fill="#1B2530" stroke="#F2A854" stroke-opacity=".5"/>'],
+    ["侧面","#6",'<use href="#k3-scene-road" xlink:href="#k3-scene-road"/><rect x="0" y="128" width="320" height="32" fill="#1A242E"/><rect x="12" y="136" width="296" height="6" rx="2" fill="#121A22"/>'],
+    ["后视镜 F2","#7",'<rect width="320" height="160" fill="#0D151C"/><rect width="320" height="84" fill="url(#sky)"/><path d="M112 160 146 78h28L210 160z" fill="url(#road)"/><rect x="98" y="102" width="124" height="58" rx="3" fill="#1A242E" stroke="#2C3946"/><rect x="110" y="118" width="20" height="7" rx="2" fill="#E4705C"/><rect x="190" y="118" width="20" height="7" rx="2" fill="#E4705C"/>'],
+    ["车轮","#8",'<rect width="320" height="160" fill="#0B1117"/><rect x="112" width="208" height="160" fill="#0D151C"/><rect x="112" width="208" height="88" fill="url(#sky)"/><rect x="112" y="82" width="208" height="78" fill="#0F1A18"/><path d="M112 160 L186 84 H320 V160 Z" fill="url(#road)"/><path d="M112 160 L186 84 L192 84 L124 160 Z" fill="#C9D3DC" opacity=".4"/><path d="M0 0 H112 V160 H0 Z" fill="#131B24"/><path d="M110 0 H118 V160 H110 Z" fill="#202B36"/><rect x="14" y="46" width="92" height="9" rx="4" fill="#0C1319"/><rect x="14" y="104" width="92" height="7" rx="3" fill="#0C1319" opacity=".8"/>']
+    ];
+
+    // 机位索引 -> ETS2 真实相机键（cam1-8 数字键 / F2 后视镜循环）
+    // 实测映射：1驾驶室内 2车外跟随 3顶部俯视 4车头 5侧面 6近景 7车轮 8环视
+    var CAM_KEYS = ["cam1","cam2","cam8","cam4","cam3","cam5","f2","cam7"];
+    // 机位卡缩略图（真实游戏截图，cam1-8 各一张）
+    var CAM_THUMBS = ["cam1","cam2","cam8","cam4","cam3","cam5","cam1","cam7"];
+    var KEY_BASE = ["http://127.0.0.1:8894","http://192.168.3.200:8894"];
+    var keyBaseIdx = 0;
+    function tapCam(k){
+      if (k === undefined || k === null) return;
+      try {
+        fetch(KEY_BASE[keyBaseIdx] + "/key?k=" + encodeURIComponent(k), {cache:"no-store"})
+          .catch(function(){
+            // 失败切备用
+            if (keyBaseIdx < KEY_BASE.length-1) { keyBaseIdx++; }
+          });
+      } catch(e){}
+    }
+    var campage = M.querySelector("#campage"), big = M.querySelector("#bigmirror");
+    var bignm = M.querySelector("#bignm"), bigmt = M.querySelector("#bigmt"),
+        bigtag = M.querySelector("#bigtag"), bighint = M.querySelector("#bighint");
+    var camTip = M.querySelector("#mirrorTip");
+    var bigSvgHTML = big.querySelector(".k3-feed svg").outerHTML;
+    var bigHintText = bighint.textContent;
+    var ci = 0, sel = -1;
+
+    function feedSvg(inner){
+      return '<svg viewBox="0 0 320 160" preserveAspectRatio="xMidYMax slice" style="position:absolute;inset:0;width:100%;height:100%">'+inner+'</svg>';
+    }
+    function camCard(k, active){
+      var c = CAMS[k];
+      var thumb = CAM_THUMBS[k] ? '<img src="cams/'+CAM_THUMBS[k]+'.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" alt="">' : feedSvg(c[2]);
+      return '<div class="k3-mirror'+(active?' k3-active':'')+'" data-cam="'+k+'">'+
+        '<div class="k3-bar"><span class="k3-nm">'+c[0]+'</span><span class="k3-mt">'+c[1]+'</span>'+
+        '<span class="k3-led"></span><span class="k3-tag">机位</span></div>'+
+        '<div class="k3-feed">'+thumb+'<div class="k3-glass"></div>'+
+        '<span class="k3-hint">'+c[0]+' · 上下划动换机位</span></div></div>';
+    }
+    function renderCam(){
+      ci = (ci + CAMS.length) % CAMS.length;
+      campage.innerHTML = '<div class="k3-slot">'+camCard(ci, sel===ci)+'</div>'+
+                          '<div class="k3-slot">'+camCard((ci+1)%CAMS.length, sel===(ci+1)%CAMS.length)+'</div>';
+      camTip.textContent = sel<0 ? "当前主视图：主镜 · 左（点机位卡放大）"
+                                 : "当前机位："+CAMS[sel][1]+" "+CAMS[sel][0]+" · 上下划动换机位";
+    }
+    function renderBig(k){
+      var old = big.querySelector(".k3-feed svg");
+      if(k < 0){
+        old.outerHTML = bigSvgHTML;
+        bignm.textContent="主镜 · 左"; bigmt.textContent="M1"; bigtag.textContent="镜像";
+        bighint.textContent = bigHintText;
+        return;
+      }
+      var c = CAMS[k];
+      old.outerHTML = feedSvg(c[2]);
+      bignm.textContent=c[0]; bigmt.textContent=c[1]; bigtag.textContent="放大";
+      bighint.textContent="已放大机位 "+c[1]+" · "+c[0]+" · 点画面回到主镜";
+    }
+    campage.addEventListener("click", function(e){
+      var c = e.target.closest(".k3-mirror"); if(!c) return;
+      sel = +c.dataset.cam; renderCam(); renderBig(sel);
+      tapCam(CAM_KEYS[sel]);   // 注入真实游戏相机键
+      // 保持真实视频（MJPEG）在 SVG 之上，不被 renderBig 替换掉的示意盖住
+      var mi = document.getElementById("rearviewMjpeg");
+      if (mi && mi.naturalWidth > 0) {
+        mi.style.display = "block";
+        var s2 = document.querySelector("#bigmirror .k3-feed svg");
+        if (s2) s2.style.display = "none";
+      }
+    });
+    big.addEventListener("click", function(){ sel = -1; renderBig(-1); renderCam(); });
+
+    var sy=0, ly=0;
+    campage.addEventListener("wheel", function(e){
+      e.preventDefault();
+      ci = (ci + (e.deltaY>0?1:-1) + CAMS.length) % CAMS.length; renderCam();
+    }, {passive:false});
+    campage.addEventListener("touchstart", function(e){ sy=ly=e.touches[0].clientY; }, {passive:true});
+    campage.addEventListener("touchmove", function(e){ ly=e.touches[0].clientY; }, {passive:true});
+    campage.addEventListener("touchend", function(){
+      var dy = ly-sy;
+      if(dy<-28){ ci++; renderCam(); } else if(dy>28){ ci--; renderCam(); }
+    });
+    campage.addEventListener("mousedown", function(e){ sy=ly=e.clientY; });
+    campage.addEventListener("mouseup", function(e){
+      ly = e.clientY; var dy = ly-sy;
+      if(dy<-28){ ci++; renderCam(); } else if(dy>28){ ci--; renderCam(); }
+    });
+
+    /* ---------- 后视视野：全景 / 左镜 / 右镜 / 自定义拖动缩放 ---------- */
+    (function(){
+      var ctl = document.getElementById("mirrorctl");
+      var feedEl = big.querySelector(".k3-feed");
+      if (!ctl || !feedEl) return;
+      feedEl.classList.add("k3-zoom");
+
+      // 实测（cam1 驾驶室 + F2 双镜态）：
+      //   左镜 x 0.5%~9.5%, y 7.6%~35.5%  -> 中心 (5%, 21.5%)
+      //   右镜 x 90.5%~98.5%, y 8.3%~36.7% -> 中心 (94.5%, 22.5%)
+      // 平移公式 tx = (0.5 - px) * 100，使目标点落在容器中心
+      var PRESET = {
+        full:  {z: 1, x: 0,    y: 0},
+        left:  {z: 4, x: 49,   y: 30},
+        right: {z: 4, x: -43,  y: 29}
+      };
+      var fov = {z: 1, x: 0, y: 0};
+      var mode = "full";
+
+      // 把视野钳制在图像范围内，避免出现黑边
+      function clampFov(){
+        var mi = document.getElementById("rearviewMjpeg");
+        if (!mi || !mi.parentElement) return;
+        var fw = mi.parentElement.clientWidth, fh = mi.parentElement.clientHeight;
+        if (!fw || !fh) return;
+        var aspect = (mi.naturalWidth || 1280) / (mi.naturalHeight || 540);
+        var halfX = 1 / (2 * fov.z);
+        var visH = (fh * aspect) / (fov.z * fw);   // 可视高度占图像高度的比例
+        var halfY = Math.min(0.5, visH / 2);
+        var px = 0.5 - fov.x / 100;
+        var py = 0.5 - fov.y / 100;
+        px = Math.min(1 - halfX, Math.max(halfX, px));
+        py = Math.min(1 - halfY, Math.max(halfY, py));
+        fov.x = (0.5 - px) * 100;
+        fov.y = (0.5 - py) * 100;
+      }
+
+      function applyFov(){
+        var mi = document.getElementById("rearviewMjpeg");
+        if (!mi) return;
+        clampFov();
+        // 让 img 盒子与图像本身等比例（width:100% + height:auto），
+        // object-fit 必须用 fill：用 none 会按原始像素渲染、只露出中心一小块
+        mi.style.inset = "auto";
+        mi.style.objectFit = "fill";
+        mi.style.width = "100%";
+        mi.style.height = "auto";
+        mi.style.left = "0";
+        mi.style.top = "50%";
+        // 用实测高度做负 margin 精确垂直居中（translateY 在缩放后不精确）
+        var ih = mi.offsetHeight || 0;
+        mi.style.marginTop = (ih ? -ih / 2 : 0) + "px";
+        mi.style.transform = "scale(" + fov.z + ") translate(" + fov.x + "%," + fov.y + "%)";
+      }
+
+      function setMode(m){
+        mode = m;
+        Array.prototype.forEach.call(ctl.querySelectorAll("[data-fov]"), function(b){
+          b.classList.toggle("on", b.dataset.fov === m);
+        });
+        if (m !== "custom") {
+          var p = PRESET[m] || PRESET.full;
+          fov = {z: p.z, x: p.x, y: p.y};
+        }
+        applyFov();
+      }
+
+      function clampPan(){
+        fov.x = Math.max(-95, Math.min(95, fov.x));
+        fov.y = Math.max(-95, Math.min(95, fov.y));
+      }
+
+      ctl.addEventListener("click", function(e){
+        var b = e.target.closest("[data-fov]");
+        if (b) setMode(b.dataset.fov);
+      });
+
+      // 鼠标拖动平移（自定义模式）
+      var drag = null;
+      feedEl.addEventListener("mousedown", function(e){
+        if (mode !== "custom") return;
+        drag = {sx: e.clientX, sy: e.clientY, ox: fov.x, oy: fov.y};
+        e.preventDefault();
+      });
+      window.addEventListener("mousemove", function(e){
+        if (!drag) return;
+        var r = feedEl.getBoundingClientRect();
+        fov.x = drag.ox + (e.clientX - drag.sx) / r.width * 100 / fov.z;
+        fov.y = drag.oy + (e.clientY - drag.sy) / r.height * 100 / fov.z;
+        clampPan(); applyFov();
+      });
+      window.addEventListener("mouseup", function(){ drag = null; });
+
+      // 滚轮缩放（自定义模式）
+      feedEl.addEventListener("wheel", function(e){
+        if (mode !== "custom") return;
+        e.preventDefault();
+        fov.z = Math.max(1, Math.min(6, fov.z * (e.deltaY > 0 ? 0.9 : 1.1)));
+        applyFov();
+      }, {passive: false});
+
+      // 触摸拖动平移（自定义模式）
+      var ts = null;
+      feedEl.addEventListener("touchstart", function(e){
+        if (mode !== "custom" || !e.touches.length) return;
+        ts = {x: e.touches[0].clientX, y: e.touches[0].clientY, ox: fov.x, oy: fov.y};
+      }, {passive: true});
+      feedEl.addEventListener("touchmove", function(e){
+        if (!ts || !e.touches.length) return;
+        var r = feedEl.getBoundingClientRect();
+        fov.x = ts.ox + (e.touches[0].clientX - ts.x) / r.width * 100 / fov.z;
+        fov.y = ts.oy + (e.touches[0].clientY - ts.y) / r.height * 100 / fov.z;
+        clampPan(); applyFov();
+      }, {passive: true});
+      feedEl.addEventListener("touchend", function(){ ts = null; });
+
+      // 镜位循环（ETS2 F2：双镜 → 四角 → 关闭）
+      var cyc = document.getElementById("mirCycle");
+      if (cyc) cyc.addEventListener("click", function(){ tapCam("f2"); });
+
+      // 重连视频流（推流服务重启后 <img> 会停在旧帧，需重新拉流）
+      var rc = document.getElementById("mirReconnect");
+      if (rc) rc.addEventListener("click", function(){
+        var mi = document.getElementById("rearviewMjpeg");
+        if (!mi) return;
+        mi.src = "http://127.0.0.1:8896/stream?t=" + Date.now();
+        setTimeout(applyFov, 300);
+      });
+
+      // 视频元素重建后补回当前视野
+      setInterval(function(){
+        var mi = document.getElementById("rearviewMjpeg");
+        if (mi && !mi.style.transform) applyFov();
+      }, 1000);
+
+      window.__ets2SetFov = setMode;
+    })();
+
+    renderCam(); renderBig(-1);
+  })();
+</script>
+<script src="leaflet.js"></script>
+<script src="bridge.js"></script>
+<script src="rearview.js"></script>
+<script src="map.js"></script>
+</body>
+</html>

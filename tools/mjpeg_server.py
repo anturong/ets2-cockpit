@@ -16,9 +16,37 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 BASE = os.path.dirname(os.path.abspath(__file__))
 FFMPEG = r"D:/pyvideotrans/ffmpeg/ffmpeg.exe"
 
-# 抓屏参数（游戏窗口 3413x1440）
-SRC_X, SRC_Y, SRC_W, SRC_H = 0, 0, 3413, 1440
-OUT_W, OUT_H, FPS, QUALITY = 960, 540, 15, 6
+def _detect_screen():
+    """探测真实桌面分辨率（物理像素）。
+
+    必须先把进程设为 DPI 感知，否则高分屏下 GetSystemMetrics 返回缩放后的逻辑尺寸，
+    而 gdigrab 抓的是物理像素，两者不一致会导致只抓到屏幕左上角一块。
+    """
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PER_MONITOR_AWARE
+        except Exception:
+            try:
+                u.SetProcessDPIAware()
+            except Exception:
+                pass
+        w = int(u.GetSystemMetrics(0))   # SM_CXSCREEN
+        h = int(u.GetSystemMetrics(1))   # SM_CYSCREEN
+        if w > 0 and h > 0:
+            return w, h
+    except Exception:
+        pass
+    return 1920, 1080
+
+
+# 抓屏参数：整屏（启动时自动探测，可用 --src WxH 覆盖）
+SRC_X, SRC_Y = 0, 0
+SRC_W, SRC_H = _detect_screen()
+OUT_W, FPS, QUALITY = 1280, 15, 6
+# 输出高度按源比例计算，避免拉伸变形
+OUT_H = max(2, int(round(OUT_W * SRC_H / float(SRC_W))))
 
 _latest = {"jpeg": None, "ts": 0}
 _lock = threading.Lock()
@@ -130,10 +158,18 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    global SRC_W, SRC_H, OUT_H
     port = 8896
     for i, a in enumerate(sys.argv):
         if a == "--port" and i + 1 < len(sys.argv):
             port = int(sys.argv[i + 1])
+        if a == "--src" and i + 1 < len(sys.argv):
+            try:
+                w, h = sys.argv[i + 1].lower().split("x")
+                SRC_W, SRC_H = int(w), int(h)
+                OUT_H = max(2, int(round(OUT_W * SRC_H / float(SRC_W))))
+            except Exception:
+                pass
     start_ffmpeg()
     threading.Thread(target=reader_loop, daemon=True).start()
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
