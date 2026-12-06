@@ -114,6 +114,8 @@ def build_business(raw):
         "destination_city": raw.get("cityDst") or "—",
         "current_city": raw.get("citySrc") or "—",
         "truck_name": raw.get("truckName") or "—",
+        "cargo_name": raw.get("cargoName") or raw.get("cargoId") or "—",
+        "company_dst": raw.get("companyDst") or "—",
         "lights_on": lights,
         "handbrake": bool(raw.get("parkBrake")),
         "retarder_level": raw.get("retarderBrake", 0),

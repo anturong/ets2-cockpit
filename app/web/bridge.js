@@ -41,9 +41,14 @@
     { sel: "#sigL",                  key: "left" },      // 左转向
     { sel: "#sigR",                  key: "right" },     // 右转向
     { sel: "#sigH",                  key: "hazard" },    // 危险报警
-    { sel: '[data-light="low"]',    key: "light" },     // 近光/大灯
+    { sel: '[data-light="low"]',    key: "light" },     // 近光/大灯（L 循环灯光模式）
     { sel: '[data-light="high"]',   key: "highbeam" },  // 远光
+    { sel: '[data-light="beacon"]', key: "beacon" },    // 信标灯
+    { sel: '[data-light="fog"]',    key: "light" },     // 雾灯（原版无独立键，走 L 循环）
+    { sel: '[data-light="dim"]',    key: "light" },     // 示廓灯（同上，走 L 循环）
     { sel: '[data-key="brake"]',    key: "handbrake" }, // 手刹
+    { sel: '[data-key="exhaust"]',  key: "enginebrake" }, // 排气制动
+    { sel: '[data-key="couple"]',   key: "attach" },    // 挂车连接（T）
     { sel: "#retUp",                 key: "ret_up" },    // 缓速器 +
     { sel: "#retDown",               key: "ret_down" },  // 缓速器 -
     // 雨刷：ETS2 是 W 键循环（关→间歇→低速→高速），4 档都发 W
@@ -51,7 +56,9 @@
     { sel: "#wiperSeg button:nth-child(2)", key: "wiper" },
     { sel: "#wiperSeg button:nth-child(3)", key: "wiper" },
     { sel: "#wiperSeg button:nth-child(4)", key: "wiper" },
-    // 车门：ETS2 原版无开关车门/车窗功能，此处不绑定
+    // 车门/车窗：ETS2 原版卡车无开车门功能（Walkaround 等 mod 才有），
+    // 且 entrdoors 在 controls.sii 里只有手柄语义绑定、无键盘键，无法注入。
+    // 差速锁/挂车制动/室内灯同理（仅手柄语义）。这些按钮保留外观但不注入按键。
   ];
 
   var dot = null;

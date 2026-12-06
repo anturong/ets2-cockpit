@@ -83,8 +83,14 @@ OFF_ROT_X = 2224
 OFF_ROT_Y = 2232
 OFF_ROT_Z = 2240
 OFF_TRUCK_NAME = 2492
+OFF_CARGO_ID = 2556      # logs
+OFF_CITY_DST_ID = 2684   # reims
 OFF_CITY_DST = 2748   # 修复：旧值 2620 实为 cargo
+OFF_COMPANY_DST_ID = 2812  # euroacres
+OFF_COMPANY_DST = 2876     # EuroAcres
+OFF_CITY_SRC_ID = 2940     # mannheim
 OFF_CITY_SRC = 3004   # 修复：旧值 2748 实为 cityDst
+OFF_CARGO_NAME = 3132      # Tree-ET（货物显示名）
 
 k32 = ctypes.windll.kernel32
 # 关键：64 位地址/句柄必须用 c_void_p，否则被默认 c_int 截断导致访问非法内存段错误
@@ -186,6 +192,9 @@ def read_raw(addr):
         "truckName": cstr(OFF_TRUCK_NAME),
         "cityDst": cstr(OFF_CITY_DST),
         "citySrc": cstr(OFF_CITY_SRC),
+        "cargoName": cstr(OFF_CARGO_NAME),
+        "companyDst": cstr(OFF_COMPANY_DST),
+        "cargoId": cstr(OFF_CARGO_ID),
     }
 
 

@@ -127,7 +127,10 @@ def rebuild_keymap(controls_path=None, user_override=None, game=None):
     """从游戏配置/用户覆盖重建 KEYS。失败时安全回落默认表。"""
     global KEYS, KEYMAP_INFO
     try:
+        import importlib
         import ets2_keymap as km
+        # 热重载：改了 ets2_keymap.py 后无需重启网关即可生效
+        km = importlib.reload(km)
         keys, info = km.build_keymap(controls_path, user_override, game)
         if keys:
             KEYS = keys

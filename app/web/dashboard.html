@@ -107,6 +107,18 @@ body{
 /* ---------- 主体三栏 ---------- */
 .body{display:grid;grid-template-columns:92px 1fr 316px;min-height:0}
 
+/* 后视镜页：收起右侧电台/卡车栏，把画面让给后视 */
+.screen.mirror-focus{grid-template-rows:52px 1fr 60px}
+.screen.mirror-focus .body{grid-template-columns:92px 1fr}
+.screen.mirror-focus .rail{display:none}
+.screen.mirror-focus .climate{padding:0 16px;gap:10px}
+.screen.mirror-focus .temp b{font-size:21px}
+
+/* 导航页：游戏内导航模式（隐藏示意浮层，只留游戏画面） */
+.mapwrap.navmode .eta,.mapwrap.navmode .turn,.mapwrap.navmode .spd,
+.mapwrap.navmode .compass,.mapwrap.navmode .mapscale{display:none}
+.mapwrap.navmode #navmapView{display:block!important}
+
 /* 左侧功能坞 */
 .dock{
   border-right:1px solid var(--line);background:rgba(8,12,16,.5);
@@ -461,10 +473,23 @@ body{
 .k3-note{font-size:10.5px;color:var(--dim2);line-height:1.55}
 .k3-mt{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 11px;display:flex;flex-direction:column;gap:6px}
 /* 后视页右列 · 机位翻页 */
-.k3-campage{grid-row:1 / 3;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden;touch-action:pan-y}
 .k3-campage .k3-slot{flex:1;min-height:0;display:flex}
 .k3-campage .k3-slot .k3-mirror{width:100%}
 .k3-campage .k3-slot .k3-mirror.k3-active{outline:1px solid var(--amber);outline-offset:-1px}
+
+/* 机位文字列表（2 列 × 4 行卡片网格，快速切换） */
+.k3-campage{grid-row:1 / 3;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:8px;min-height:0;overflow:hidden;touch-action:pan-y}
+.k3-campage .ci{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 13px;border-radius:10px;
+  border:1px solid var(--line);background-color:#121A22;color:var(--ink2);cursor:pointer;
+  font:inherit;font-size:13px;line-height:1.15;min-height:0;transition:border-color .14s,background-color .14s,color .14s,box-shadow .14s}
+.k3-campage .ci:hover{background-color:#18222C;color:var(--ink);border-color:rgba(255,255,255,.22)}
+.k3-campage .ci.on{background-color:var(--amber-soft);border-color:rgba(242,168,84,.65);color:var(--amber);
+  box-shadow:0 0 0 1px rgba(242,168,84,.35),0 8px 22px -10px rgba(242,168,84,.55)}
+.k3-campage .ci .ci-n{font-weight:600;font-size:14px}
+.k3-campage .ci .ci-t{color:var(--dim);font-size:11px}
+.k3-campage .ci.on .ci-t{color:rgba(242,168,84,.8)}
+.k3-campage .ci .ci-led{width:7px;height:7px;border-radius:50%;background:var(--cool);align-self:flex-start;margin-top:1px}
+.k3-campage .ci.on .ci-led{background:var(--amber);box-shadow:0 0 8px rgba(242,168,84,.8)}
 .k3-dot{width:4px;height:24px;padding:0;border:0;border-radius:2px;background:rgba(255,255,255,.13);
   cursor:pointer;transition:background .18s,box-shadow .18s}
 .k3-dot:focus-visible{outline:1px solid var(--amber);outline-offset:2px}
@@ -591,7 +616,7 @@ body{
 
             <!-- ===== 视图：导航 ===== -->
             <section class="view on" id="v-nav">
-              <div class="mapwrap">
+              <div class="mapwrap navmode">
                 <div class="mapinner" id="mapinner">
                   <div id="realmap" class="realmap"></div>
                 </div>
@@ -625,8 +650,10 @@ body{
                 <div class="mapctl">
                   <button id="zin" aria-label="放大地图"><svg viewBox="0 0 24 24"><use href="#i-zin" xlink:href="#i-zin" stroke="currentColor"/></svg></button>
                   <button id="zout" aria-label="缩小地图"><svg viewBox="0 0 24 24"><use href="#i-zout" xlink:href="#i-zout" stroke="currentColor"/></svg></button>
-                  <button aria-label="图层"><svg viewBox="0 0 24 24"><use href="#i-layers" xlink:href="#i-layers" stroke="currentColor"/></svg></button>
+                  <button id="navmapToggle" aria-label="切换游戏内导航" title="游戏内导航 / 真实地图">游戏导航</button>
                 </div>
+                <!-- 游戏内导航画面（抓游戏窗口导航屏），默认隐藏 -->
+                <img id="navmapView" alt="游戏内导航" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05070A;display:none;z-index:2">
               </div>
             </section>
 
@@ -700,9 +727,10 @@ body{
 <div class="k3-pagetitle"><span class="k3-h">后视镜</span><span class="k3-s" id="mirrorTip">当前主视图：主镜 · 左</span></div>
         <div class="k3-mirrorctl" id="mirrorctl">
           <span class="mc-lb">视野</span>
-          <button data-fov="full" class="on">全景</button>
           <button data-fov="left">左镜</button>
           <button data-fov="right">右镜</button>
+          <span class="mc-sep"></span>
+          <button data-fov="full" class="on">全景</button>
           <button data-fov="custom">自定义</button>
           <span class="mc-sep"></span>
           <span class="mc-lb">镜位</span>
@@ -847,38 +875,34 @@ body{
 
           </main>
 
-          <!-- 右侧信息栏 -->
+          <!-- 右侧信息栏：只保留行程（对齐游戏内 Route Advisor 的信息块） -->
           <aside class="rail">
-            <div class="card media">
-              <div class="cardhead"><span class="t">电台</span><span class="r"><span class="led"></span>NDR 1 · 88.6</span></div>
-              <div class="track"><b>Autobahn</b><span>Kraftwerk</span></div>
-              <div class="wave" id="wave"></div>
-              <div class="prog"><i id="progbar" style="width:38%"></i></div>
-              <div class="times"><span id="tcur">1:12</span><span>3:04</span></div>
-              <div class="mctl">
-                <button aria-label="上一首"><svg viewBox="0 0 24 24"><use href="#i-prev" xlink:href="#i-prev" stroke="currentColor"/></svg></button>
-                <button class="play" id="playBtn" aria-label="播放或暂停"><svg viewBox="0 0 24 24"><use href="#i-pause" xlink:href="#i-pause" stroke="currentColor"/></svg></button>
-                <button aria-label="下一首"><svg viewBox="0 0 24 24"><use href="#i-next" xlink:href="#i-next" stroke="currentColor"/></svg></button>
-              </div>
-            </div>
-
             <div class="card" style="flex:1">
-              <div class="cardhead"><span class="t">卡车</span><span class="r"><span class="led"></span>系统正常</span></div>
+              <div class="cardhead"><span class="t">行程</span><span class="r" id="tripState"><span class="led"></span>任务中</span></div>
+
+              <div class="jobroute"><b id="tripSrc">—</b><svg class="jarrow" viewBox="0 0 24 24"><path d="M4 12h15M14 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor"/></svg><b id="tripDst">—</b></div>
+              <div class="mini" style="margin-top:6px"><span>收货方</span><b id="tripCompany">—</b></div>
+
+              <div class="hr"></div>
+
+              <div class="cardhead" style="margin-bottom:9px"><span class="t">货物</span><span class="r" id="tripCargoTag">在途</span></div>
+              <div class="tripcargo"><b id="tripCargo">—</b></div>
+
+              <div class="hr"></div>
+
+              <div class="mini"><span>剩余里程</span><b id="tripRemainKm">—</b></div>
+              <div class="mini" style="margin-top:8px"><span>预计用时</span><b id="tripRemainEta">—</b></div>
+
+              <div class="hr"></div>
+
               <div class="kv">
-                <div class="kvrow big"><span class="n">柴油</span><div class="bar"><i style="width:68%;background:var(--amber)"></i></div><b>68%</b></div>
-                <div class="kvrow"><span class="n">AdBlue</span><div class="bar"><i style="width:42%;background:#5AA9C9"></i></div><b>42%</b></div>
-                <div class="kvrow"><span class="n">载荷</span><div class="bar"><i style="width:56%;background:var(--ink2)"></i></div><b>22.4 t</b></div>
-                <div class="kvrow"><span class="n">胎压</span><div class="bar"><i style="width:88%;background:var(--ok)"></i></div><b>8.6 bar</b></div>
+                <div class="kvrow big"><span class="n">燃油</span><div class="bar"><i id="tripFuelBar" style="width:0%;background:var(--amber)"></i></div><b id="tripFuel">—</b></div>
+                <div class="kvrow"><span class="n">车损</span><div class="bar"><i id="tripDmgBar" style="width:0%;background:#C95A5A"></i></div><b id="tripDmg">—</b></div>
               </div>
+
               <div class="hr"></div>
-              <div class="mini"><span>续航</span><b>812 km</b></div>
-              <div class="mini" style="margin-top:8px"><span>挂车温度</span><b>0 °C · 冷藏</b></div>
-              <div class="mini" style="margin-top:8px"><span>巡航设定</span><b>85 km/h</b></div>
-              <div class="hr"></div>
-              <div class="cardhead" style="margin-bottom:9px"><span class="t">当前任务</span><span class="r" style="color:var(--amber)">送货中</span></div>
-              <div class="jobroute"><b>卡塞尔</b><svg class="jarrow" viewBox="0 0 24 24"><path d="M4 12h15M14 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor"/></svg><b>汉诺威</b></div>
-              <div class="jobbar"><i style="width:32%"></i></div>
-              <div class="mini"><span>已行驶 493 km · 剩余 128 km</span><b>32%</b></div>
+              <div class="mini"><span>总里程</span><b id="tripOdo">—</b></div>
+              <div class="mini" style="margin-top:8px"><span>车速</span><b id="tripSpeed">—</b></div>
             </div>
           </aside>
         </div>
@@ -951,12 +975,55 @@ body{
       document.querySelectorAll(".view").forEach(function(v){ v.classList.toggle("on", v.id === id); });
       var railEl = document.querySelector(".rail");
       if(railEl) railEl.classList.toggle("compact", btn.dataset.view === "radio");
+      // 后视镜页收起右侧栏与压缩底部栏，把空间让给画面
+      var screenEl = document.querySelector(".screen");
+      if(screenEl) screenEl.classList.toggle("mirror-focus", btn.dataset.view === "mirror");
       // 切回导航页时刷新 Leaflet 尺寸（隐藏容器尺寸为 0，需重算）
       if (btn.dataset.view === "nav" && window.__ets2Map) {
         setTimeout(function(){ window.__ets2Map.invalidateSize(); }, 60);
       }
     });
   });
+
+  /* ---------- 右侧行程卡：用真实遥测填充（对齐游戏内 Route Advisor 信息块） ---------- */
+  (function(){
+    function $(id){ return document.getElementById(id); }
+    function setText(id, v){ var e = $(id); if(e) e.textContent = v; }
+    function num(v, d){ var n = Number(v); return isFinite(n) ? n.toFixed(d === undefined ? 0 : d) : null; }
+    function km(v){ var n = num(v, 0); return n === null ? "—" : Number(n).toLocaleString("en-US") + " km"; }
+    function etaText(min){
+      var n = num(min, 0); if(n === null) return "—";
+      n = Math.max(0, Math.round(n));
+      var h = Math.floor(n / 60), m = n % 60;
+      return (h > 0 ? h + " 时 " : "") + m + " 分";
+    }
+    function tickTrip(){
+      var t = window.__ets2T;
+      if(!t) return;
+      setText("tripCargo", t.cargo_name || "—");
+      setText("tripCompany", t.company_dst || "—");
+      setText("tripRemainKm", km(t.nav_remaining_km));
+      setText("tripRemainEta", etaText(t.nav_eta_min));
+      setText("tripOdo", km(t.odometer_km));
+      var sp = num(t.speed_kmh, 0);
+      setText("tripSpeed", sp === null ? "—" : Math.abs(sp) + " km/h");
+
+      var fuel = num(t.fuel_pct, 1);
+      setText("tripFuel", fuel === null ? "—" : fuel + "%");
+      var fb = $("tripFuelBar"); if(fb) fb.style.width = Math.max(0, Math.min(100, fuel || 0)) + "%";
+
+      var dmg = num(t.damage_pct, 1);
+      setText("tripDmg", dmg === null ? "—" : dmg + "%");
+      var db = $("tripDmgBar"); if(db) db.style.width = Math.max(0, Math.min(100, dmg || 0)) + "%";
+
+      var st = $("tripState");
+      if(st){
+        var on = t.online !== false;
+        st.innerHTML = '<span class="led" style="background:' + (on ? "var(--ok)" : "#C95A5A") + '"></span>' + (on ? "任务中" : "遥测离线");
+      }
+    }
+    setInterval(tickTrip, 600);
+  })();
 
   /* ---------- 地图缩放（交给 Leaflet 控制） ---------- */
   var zin = document.getElementById("zin"), zout = document.getElementById("zout");
@@ -966,6 +1033,35 @@ body{
   }
   zin.addEventListener("click", function(){ mapZoom(1); });
   zout.addEventListener("click", function(){ mapZoom(-1); });
+
+  /* ---------- 游戏内导航 / 真实地图 切换（默认游戏内导航） ---------- */
+  (function(){
+    var btn = document.getElementById("navmapToggle");
+    var nv = document.getElementById("navmapView");
+    var wrap = document.querySelector("#v-nav .mapwrap");
+    if (!btn || !nv || !wrap) return;
+    var gameMode = true;   // 默认就用游戏内导航画面
+    function apply(){
+      wrap.classList.toggle("navmode", gameMode);
+      btn.classList.toggle("on", gameMode);
+      btn.textContent = gameMode ? "真实地图" : "游戏导航";
+      if (gameMode) {
+        var host = (window.__ets2ApiBase ? window.__ets2ApiBase() : (window.__ETS2_HOST || "http://127.0.0.1:8890"));
+        nv.src = host + "/navmap?t=" + Date.now();
+      } else {
+        nv.removeAttribute("src");
+        if (window.__ets2Map) setTimeout(function(){ window.__ets2Map.invalidateSize(); }, 50);
+      }
+    }
+    btn.addEventListener("click", function(){ gameMode = !gameMode; apply(); });
+    // 每次切到导航页若处于游戏模式，重连流（MJPEG 断开后需重连）
+    document.querySelectorAll(".dk").forEach(function(b){
+      b.addEventListener("click", function(){
+        if (b.dataset.view === "nav" && gameMode) apply();
+      });
+    });
+    apply();
+  })();
 
   /* ---------- 波形 ---------- */
   function buildWave(el, count){
@@ -1165,63 +1261,57 @@ body{
     }
     function camCard(k, active){
       var c = CAMS[k];
-      var thumb = CAM_THUMBS[k] ? '<img src="cams/'+CAM_THUMBS[k]+'.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" alt="">' : feedSvg(c[2]);
-      return '<div class="k3-mirror'+(active?' k3-active':'')+'" data-cam="'+k+'">'+
-        '<div class="k3-bar"><span class="k3-nm">'+c[0]+'</span><span class="k3-mt">'+c[1]+'</span>'+
-        '<span class="k3-led"></span><span class="k3-tag">机位</span></div>'+
-        '<div class="k3-feed">'+thumb+'<div class="k3-glass"></div>'+
-        '<span class="k3-hint">'+c[0]+' · 上下划动换机位</span></div></div>';
+      return '<div class="k3-camlist" id="camlist">' + '</div>';
     }
+    // 机位改成紧凑文字列表：一行一个机位，点一下即预览，不用翻页
     function renderCam(){
-      ci = (ci + CAMS.length) % CAMS.length;
-      campage.innerHTML = '<div class="k3-slot">'+camCard(ci, sel===ci)+'</div>'+
-                          '<div class="k3-slot">'+camCard((ci+1)%CAMS.length, sel===(ci+1)%CAMS.length)+'</div>';
-      camTip.textContent = sel<0 ? "当前主视图：主镜 · 左（点机位卡放大）"
-                                 : "当前机位："+CAMS[sel][1]+" "+CAMS[sel][0]+" · 上下划动换机位";
+      var html = '';
+      for (var i = 0; i < CAMS.length; i++) {
+        html += '<div class="ci' + (sel === i ? ' on' : '') + '" data-cam="' + i + '">' +
+          '<span class="ci-n">' + CAMS[i][0] + '</span>' +
+          '<span class="ci-t">' + CAMS[i][1] + '</span>' +
+          '<span class="ci-led"></span></div>';
+      }
+      campage.innerHTML = html;
+      camTip.textContent = sel < 0 ? "当前主视图：主镜 · 左（点机位切换预览）"
+                                   : "当前机位：" + CAMS[sel][1] + " " + CAMS[sel][0];
     }
     function renderBig(k){
-      var old = big.querySelector(".k3-feed svg");
+      var feedEl = big.querySelector(".k3-feed");
+      var svg = feedEl.querySelector("svg");
+      var preview = feedEl.querySelector(".k3-preview");
+      var mi = document.getElementById("rearviewMjpeg");
       if(k < 0){
-        old.outerHTML = bigSvgHTML;
+        if (preview) preview.style.display = "none";
+        if (svg) svg.style.display = "";
+        if (mi && mi.naturalWidth > 0) { mi.style.display = "block"; if (svg) svg.style.display = "none"; }
         bignm.textContent="主镜 · 左"; bigmt.textContent="M1"; bigtag.textContent="镜像";
         bighint.textContent = bigHintText;
         return;
       }
       var c = CAMS[k];
-      old.outerHTML = feedSvg(c[2]);
-      bignm.textContent=c[0]; bigmt.textContent=c[1]; bigtag.textContent="放大";
-      bighint.textContent="已放大机位 "+c[1]+" · "+c[0]+" · 点画面回到主镜";
+      var thumb = CAM_THUMBS[k];
+      if (svg) svg.style.display = "none";
+      if (mi) mi.style.display = "none";   // 预览时暂停实时画面，避免盖住预览
+      if (!preview) {
+        preview = document.createElement("img");
+        preview.className = "k3-preview";
+        preview.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:10;background:#0B1117";
+        feedEl.appendChild(preview);
+      }
+      preview.src = thumb ? ("cams/" + thumb + ".jpg") : "";
+      preview.style.display = thumb ? "block" : "none";
+      bignm.textContent=c[0]; bigmt.textContent=c[1]; bigtag.textContent="预览";
+      bighint.textContent="机位预览 "+c[1]+" · "+c[0]+" · 点画面回到主镜";
     }
     campage.addEventListener("click", function(e){
-      var c = e.target.closest(".k3-mirror"); if(!c) return;
-      sel = +c.dataset.cam; renderCam(); renderBig(sel);
-      tapCam(CAM_KEYS[sel]);   // 注入真实游戏相机键
-      // 保持真实视频（MJPEG）在 SVG 之上，不被 renderBig 替换掉的示意盖住
-      var mi = document.getElementById("rearviewMjpeg");
-      if (mi && mi.naturalWidth > 0) {
-        mi.style.display = "block";
-        var s2 = document.querySelector("#bigmirror .k3-feed svg");
-        if (s2) s2.style.display = "none";
-      }
+      var c = e.target.closest(".ci"); if(!c) return;
+      sel = +c.dataset.cam;
+      renderCam();
+      renderBig(sel);
+      // 关键：只在本机 App 内预览该机位，不再向游戏注入 cam 键，避免切到 PC 端视角。
     });
     big.addEventListener("click", function(){ sel = -1; renderBig(-1); renderCam(); });
-
-    var sy=0, ly=0;
-    campage.addEventListener("wheel", function(e){
-      e.preventDefault();
-      ci = (ci + (e.deltaY>0?1:-1) + CAMS.length) % CAMS.length; renderCam();
-    }, {passive:false});
-    campage.addEventListener("touchstart", function(e){ sy=ly=e.touches[0].clientY; }, {passive:true});
-    campage.addEventListener("touchmove", function(e){ ly=e.touches[0].clientY; }, {passive:true});
-    campage.addEventListener("touchend", function(){
-      var dy = ly-sy;
-      if(dy<-28){ ci++; renderCam(); } else if(dy>28){ ci--; renderCam(); }
-    });
-    campage.addEventListener("mousedown", function(e){ sy=ly=e.clientY; });
-    campage.addEventListener("mouseup", function(e){
-      ly = e.clientY; var dy = ly-sy;
-      if(dy<-28){ ci++; renderCam(); } else if(dy>28){ ci--; renderCam(); }
-    });
 
     /* ---------- 后视视野：全景 / 左镜 / 右镜 / 自定义拖动缩放 ---------- */
     (function(){

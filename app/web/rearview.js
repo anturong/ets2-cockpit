@@ -158,9 +158,9 @@
     var campage = root.querySelector("#campage");
     if (campage) {
       campage.addEventListener("click", function (e) {
-        if (e.target.closest(".k3-mirror")) {
-          setTimeout(function () { if (active) showVideo(true); }, 0);
-        }
+        // 点机位卡只在本机 App 内预览，不重新拉起实时视频、不切 PC 端视角。
+        // 实时画面由 dashboard 的 renderBig 统一控制显隐。
+        if (e.target.closest(".k3-mirror")) return;
       });
     }
   }

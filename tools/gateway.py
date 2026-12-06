@@ -197,6 +197,43 @@ class Handler(BaseHTTPRequestHandler):
                 ok, msg = False, "invalid ms"
         return self._send_json(200 if ok else 400, {"ok": ok, "msg": msg})
 
+    def _handle_navmap(self, q):
+        """导航地图 MJPEG：抓游戏窗口里的导航区域，单帧源多连接共享。"""
+        if q.get("frame") in ("1", "true"):
+            jpeg, ts = mjpeg_server.nav_state()
+            if not jpeg:
+                return self._send_json(503, {"error": "nav not ready"})
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(jpeg)))
+            self.end_headers()
+            self.wfile.write(jpeg)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        last_ts = 0
+        try:
+            while True:
+                jpeg, ts = mjpeg_server.nav_state()
+                if jpeg and ts != last_ts:
+                    last_ts = ts
+                    self.wfile.write(b"--frame\r\n")
+                    self.wfile.write(b"Content-Type: image/jpeg\r\n")
+                    self.wfile.write(b"Content-Length: " + str(len(jpeg)).encode() + b"\r\n\r\n")
+                    self.wfile.write(jpeg)
+                    self.wfile.write(b"\r\n")
+                    self.wfile.flush()
+                else:
+                    time.sleep(0.08)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def _handle_stream(self):
         """MJPEG 长连接：单 ffmpeg 帧源，多连接共享；带半开连接回收。
 
@@ -291,6 +328,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._handle_keymap()
         if path == "/stream":
             return self._handle_stream()
+        if path == "/navmap":
+            return self._handle_navmap(q)
+        if path == "/navmap/crop":
+            if "x" in q or "w" in q:
+                ok = mjpeg_server.save_nav_crop(q)
+                return self._send_json(200 if ok else 400, {"ok": ok, "crop": mjpeg_server.NAV_CROP})
+            return self._send_json(200, {"crop": mjpeg_server.NAV_CROP})
         if path.startswith("/tile/"):
             return self._handle_tile(path)
         return self._send_json(404, {"error": "not found"})
@@ -346,6 +390,7 @@ def main():
     if MJPEG_ON:
         mjpeg_server.start_ffmpeg()
         threading.Thread(target=mjpeg_server.reader_loop, name="mjpeg-reader", daemon=True).start()
+        mjpeg_server.start_nav()
 
     threading.Thread(target=watchdog_loop, name="watchdog", daemon=True).start()
 

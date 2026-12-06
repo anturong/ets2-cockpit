@@ -104,6 +104,7 @@ APP_ACTIONS = {
     "cruise":      ("cruiectrlinc", "cruiseon"),
     "map":         ("navmap",),
     "f2":          ("showmirrors",),
+    "attach":      ("attach",),
 }
 for _i in range(1, 9):
     APP_ACTIONS["cam%d" % _i] = ("cam%d" % _i,)
@@ -113,6 +114,10 @@ APP_UI_KEYS = {
     "enter": "enter", "esc": "esc",
     "up": "uarrow", "down": "darrow",
     "leftarrow": "larrow", "rightarrow": "rarrow",
+    # 显示/隐藏 Route Advisor（游戏内 F3），副屏抓图需要它可见
+    "hud": ("showhud",),
+    # 导航面板缩放（游戏内 F5）
+    "navzoom": ("advzoomout",),
 }
 
 # ---------------------------------------------------------------------------
@@ -135,7 +140,7 @@ DEFAULT_KEY_NAME = {
     "horn": "h", "airhorn": "n", "ret_up": "semicolon",
     "ret_down": "apostrophe", "handbrake": "space",
     "ignition": "e", "beacon": "o", "enginebrake": "b",
-    "cruise": "c", "map": "m", "f2": "f2",
+    "cruise": "c", "map": "m", "f2": "f2", "attach": "t",
     "enter": "enter", "esc": "esc", "up": "uarrow", "down": "darrow",
     "leftarrow": "larrow", "rightarrow": "rarrow",
 }
@@ -276,7 +281,7 @@ def build_keymap(controls_path=None, user_override=None, game=None):
 
     keys, info = {}, {}
     for app_key in list(APP_ACTIONS.keys()) + list(APP_UI_KEYS.keys()):
-        actions = APP_ACTIONS.get(app_key, ())
+        actions = APP_ACTIONS.get(app_key) or APP_UI_KEYS.get(app_key) or ()
         entry, source, warning = None, "default", None
 
         # 1) 用户手动覆盖（最高优先级）
@@ -308,7 +313,9 @@ def build_keymap(controls_path=None, user_override=None, game=None):
 
         # 3) 默认值兜底
         if entry is None:
-            default_name = APP_UI_KEYS.get(app_key) or DEFAULT_KEY_NAME.get(app_key)
+            ui = APP_UI_KEYS.get(app_key)
+            default_name = (ui[0] if isinstance(ui, (tuple, list)) and ui else ui) \
+                or DEFAULT_KEY_NAME.get(app_key)
             entry = resolve_key_name(default_name)
             if entry:
                 source = "default"
