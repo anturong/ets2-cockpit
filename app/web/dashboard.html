@@ -1041,13 +1041,18 @@ body{
     var wrap = document.querySelector("#v-nav .mapwrap");
     if (!btn || !nv || !wrap) return;
     var gameMode = true;   // 默认就用游戏内导航画面
+    // 注意：本段可能早于 config.js 注入 __ETS2_HOST，必须每次取值时再解析，不能缓存
+    function apiBase(){
+      if (window.__ets2ApiBase) return window.__ets2ApiBase();
+      if (window.__ETS2_HOST) return window.__ETS2_HOST;
+      return "http://127.0.0.1:8890";
+    }
     function apply(){
       wrap.classList.toggle("navmode", gameMode);
       btn.classList.toggle("on", gameMode);
       btn.textContent = gameMode ? "真实地图" : "游戏导航";
       if (gameMode) {
-        var host = (window.__ets2ApiBase ? window.__ets2ApiBase() : (window.__ETS2_HOST || "http://127.0.0.1:8890"));
-        nv.src = host + "/navmap?t=" + Date.now();
+        nv.src = apiBase() + "/navmap?t=" + Date.now();
       } else {
         nv.removeAttribute("src");
         if (window.__ets2Map) setTimeout(function(){ window.__ets2Map.invalidateSize(); }, 50);
@@ -1061,6 +1066,9 @@ body{
       });
     });
     apply();
+    // 页面完全加载后再重挂一次：此时 config.js 已把真实 host 写进 __ETS2_HOST
+    window.addEventListener("load", function(){ if (gameMode) apply(); });
+    setTimeout(function(){ if (gameMode) apply(); }, 800);
   })();
 
   /* ---------- 波形 ---------- */
