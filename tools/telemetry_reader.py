@@ -192,6 +192,10 @@ def read_raw(addr):
         "truckName": cstr(OFF_TRUCK_NAME),
         "cityDst": cstr(OFF_CITY_DST),
         "citySrc": cstr(OFF_CITY_SRC),
+        # 稳定 ID（小写 slug，如 reims）——显示名会随游戏语言变化，导航必须用 ID
+        "cityDstId": cstr(OFF_CITY_DST_ID),
+        "citySrcId": cstr(OFF_CITY_SRC_ID),
+        "companyDstId": cstr(OFF_COMPANY_DST_ID),
         "cargoName": cstr(OFF_CARGO_NAME),
         "companyDst": cstr(OFF_COMPANY_DST),
         "cargoId": cstr(OFF_CARGO_ID),

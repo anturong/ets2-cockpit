@@ -113,6 +113,9 @@ def build_business(raw):
         "speed_limit": _kmh(raw.get("speedLimit", 0)),
         "destination_city": raw.get("cityDst") or "—",
         "current_city": raw.get("citySrc") or "—",
+        # 稳定城市 ID（slug），导航地图按 ID 匹配，避免本地化显示名失效
+        "destination_city_id": raw.get("cityDstId") or "",
+        "current_city_id": raw.get("citySrcId") or "",
         "truck_name": raw.get("truckName") or "—",
         "cargo_name": raw.get("cargoName") or raw.get("cargoId") or "—",
         "company_dst": raw.get("companyDst") or "—",
@@ -126,8 +129,10 @@ def build_business(raw):
         "speed": raw.get("speed", 0), "coordinateX": raw.get("coordinateX", 0),
         "coordinateY": raw.get("coordinateY", 0), "coordinateZ": raw.get("coordinateZ", 0),
         "rotationX": raw.get("rotationX", 0), "rotationY": raw.get("rotationY", 0),
-        "rotationZ": raw.get("rotationZ", 0), "cityDst": raw.get("cityDst", ""),
+        "rotationZ": raw.get("rotationZ", 0),         "cityDst": raw.get("cityDst", ""),
         "citySrc": raw.get("citySrc", ""),
+        "cityDstId": raw.get("cityDstId", ""),
+        "citySrcId": raw.get("citySrcId", ""),
         # 细分字段（供 UI 精确显示灯态/油门双源）
         "lightsBeamLow": bool(raw.get("lightsBeamLow")),
         "lightsBeamHigh": bool(raw.get("lightsBeamHigh")),

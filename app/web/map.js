@@ -41,6 +41,7 @@
   var lastLatLng = null;
 
   function toLatLng(x, z) {
+    if (window.__ets2Geo) return window.__ets2Geo.toLatLng(x, z);
     var realX = x * SCALE;
     var realZ = z * SCALE;
     var lat = ORIGIN_LAT - realZ / M_PER_DEG;
@@ -81,8 +82,9 @@
       icon: icon, interactive: false, keyboard: false, zIndexOffset: 1000
     }).addTo(map);
 
-    // 暴露给 dashboard 的缩放按钮使用
+    // 暴露给 dashboard / navplan 使用
     window.__ets2Map = map;
+    window.__ets2MapSetFollow = function (v) { follow = !!v; };
     return true;
   }
 

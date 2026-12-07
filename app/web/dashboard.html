@@ -129,6 +129,15 @@ body{
 #v-nav .eta .c:nth-child(3),#v-nav .eta .c:nth-child(4),
 #v-nav .turn,#v-nav .mapscale,#v-nav .compass{display:none}
 
+/* 自绘导航：目的地旗帜标记 */
+.ets2-dest-marker{background:none;border:none}
+.ets2-dest-pin{width:22px;height:22px;position:relative}
+.ets2-dest-pin:before{content:"";position:absolute;left:4px;top:1px;width:0;height:0;
+  border-left:7px solid transparent;border-right:7px solid transparent;
+  border-bottom:11px solid var(--amber)}
+.ets2-dest-pin:after{content:"";position:absolute;left:9px;top:12px;width:2px;height:9px;
+  background:var(--amber)}
+
 /* 左侧功能坞 */
 .dock{
   border-right:1px solid var(--line);background:rgba(8,12,16,.5);
@@ -1516,10 +1525,12 @@ body{
   })();
 </script>
 <script src="config.js"></script>
+<script src="geo.js"></script>
 <script src="leaflet.js"></script>
 <script src="bridge.js"></script>
 <script src="rearview.js"></script>
 <script src="map.js"></script>
+<script src="navplan.js"></script>
 <script src="radio.js"></script>
 </body>
 </html>
