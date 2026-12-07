@@ -140,7 +140,8 @@ def main():
                 f = features(p["x"], p["z"])
                 plat = sum(f[i] * lc[i] for i in range(6))
                 plon = sum(f[i] * oc[i] for i in range(6))
-                errs.append(((plat - p["lat"]) ** 2 + (plon - p["lon"]) ** 2) ** 0.5 * 111320)
+                # 经纬度差值(度) -> km：1 度约 111.32 km
+                errs.append(((plat - p["lat"]) ** 2 + (plon - p["lon"]) ** 2) ** 0.5 * 111.32)
             if errs:
                 print("  留一误差: 平均 %.1f km, 最大 %.1f km" %
                       (sum(errs) / len(errs), max(errs)))

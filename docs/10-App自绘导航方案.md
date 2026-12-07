@@ -122,7 +122,24 @@ SCS SDK MMF
 
 平板上出现过「连接 PC 宿主，连接 3 次失败」的弹窗，但实际 `ping 192.168.3.200` 通、WebView `fetch http://192.168.3.200:8890/ping` 返回 **200**。属于 App 启动早于网关的时序误报，不是真断连。
 
-## 9. 新增文件
+## 9. 二次拟合实测（2026-12-07，网络恢复后）
+
+从 `Koenvh1/ETS2-City-Coordinate-Retriever`（master 分支）拿到 307 个城市的游戏坐标，
+与内置真实经纬度匹配出 **36 个控制点**（欧陆 30、英国 6），跑 `tools/calibrate_geo.py fit`：
+
+| 指标 | 结果 |
+|---|---|
+| 欧陆二次模型留一误差 | 平均 **20.7 km**，最大 **68.2 km** |
+| 当前线性模型（Strasbourg 实测） | 约 26 km |
+| GLM 预估 | <5 km（15~25 控点） |
+
+**结论**：二次模型比线性略好，但未达到预估精度。推测是 GLM 提到的风险②——
+ETS2 城市位置与真实地理有固有偏移，这类系统误差无法通过拟合消除。
+因此**暂不接入运行时链路**，`app/web/geo_model.js` 与 `tools/geo_controls.json` 作为可选资产保留。
+
+> 附注：拟合工具最初把度→km 写成 111320，修正为 111.32 后误差数字从 20658km 归位到 20.7km。
+
+## 10. 新增文件
 
 | 文件 | 作用 |
 |---|---|
@@ -131,5 +148,6 @@ SCS SDK MMF
 | `app/web/cities.json` | 城市名 + ID → 经纬度（163 键，数据源） |
 | `app/web/cities.js` | 由 cities.json 生成，WebView 用 script 标签加载 |
 | `tools/calibrate_geo.py` | 控制点采集与二次最小二乘拟合（纯标准库） |
-| `tools/geo_controls.json` | 控制点数据（采集后生成） |
+| `tools/geo_controls.json` | 36 个控制点（开源表 + 真实经纬度匹配生成） |
 | `tools/cdp_nav_verify.py` | 注入假遥测验证自绘链路（只读注入，防 bridge 覆盖） |
+| `app/web/geo_model.js` | 二次拟合模型（可选资产，未接入运行时） |
