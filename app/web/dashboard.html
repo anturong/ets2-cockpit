@@ -119,6 +119,12 @@ body{
 .mapwrap.navmode .compass,.mapwrap.navmode .mapscale{display:none}
 .mapwrap.navmode #navmapView{display:block!important}
 
+/* 游戏导航模式下：PC 面板不可见时的提示 */
+#navHint.navhint{display:none;align-self:center;margin-left:6px;font-size:11px;color:var(--amber);
+  background:rgba(242,168,84,.12);border:1px solid rgba(242,168,84,.35);
+  padding:4px 9px;border-radius:6px;white-space:nowrap}
+#navHint.navhint.on{display:inline-block}
+
 /* 真实地图模式下，隐藏没有真实数据支撑的示意元素（到达/交货时间、转弯提示、比例尺、指北） */
 #v-nav .eta .c:nth-child(3),#v-nav .eta .c:nth-child(4),
 #v-nav .turn,#v-nav .mapscale,#v-nav .compass{display:none}
@@ -656,6 +662,7 @@ body{
                   <button id="zout" aria-label="缩小地图"><svg viewBox="0 0 24 24"><use href="#i-zout" xlink:href="#i-zout" stroke="currentColor"/></svg></button>
                   <button id="navmapToggle" aria-label="切换游戏内导航" title="游戏内导航 / 真实地图">游戏导航</button>
                   <button id="navPull" aria-label="呼出游戏内导航" title="让游戏里显示 Route Advisor 导航面板（F3）">呼出导航</button>
+                  <span id="navHint" class="navhint">PC 端导航面板已隐藏 · 点「呼出导航」</span>
                 </div>
                 <!-- 游戏内导航画面（抓游戏窗口导航屏），默认隐藏 -->
                 <img id="navmapView" alt="游戏内导航" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05070A;display:none;z-index:2">
@@ -1045,14 +1052,31 @@ body{
     var nv = document.getElementById("navmapView");
     var wrap = document.querySelector("#v-nav .mapwrap");
     if (!btn || !nv || !wrap) return;
-    // 默认用游戏内导航：进入时由 App 主动“呼出”F3，只取面板里的地图局部显示。
-    // 切到“真实地图”则完全不碰游戏画面（PC 上不出现任何额外 HUD）。
-    var gameMode = true;
+    // 默认用真实地图：PC 上不出现任何额外画面，App 永远有图可看。
+    // 「游戏导航」是镜像 PC 屏幕的裁切，PC 那边关掉面板，App 自然也就没有了。
+    var gameMode = false;
     // 注意：本段可能早于 config.js 注入 __ETS2_HOST，必须每次取值时再解析，不能缓存
     function apiBase(){
       if (window.__ets2ApiBase) return window.__ets2ApiBase();
       if (window.__ETS2_HOST) return window.__ETS2_HOST;
       return "http://127.0.0.1:8890";
+    }
+    var hintEl = document.getElementById("navHint");
+    var hintTimer = null;
+    function setHint(on){
+      if (!hintEl) return;
+      hintEl.classList.toggle("on", !!on);
+    }
+    // 游戏导航模式下定期探测裁切区亮度：面板被 PC 关掉时给出明确提示，而不是让用户看黑屏
+    function pollHidden(){
+      if (!gameMode) return;
+      fetch(apiBase() + "/navmap/ensure", {cache: "no-store"})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var l = d && d.luma;
+          setHint(typeof l === "number" && l < 8);
+        })
+        .catch(function(){});
     }
     function apply(){
       wrap.classList.toggle("navmode", gameMode);
@@ -1061,9 +1085,14 @@ body{
       if (gameMode) {
         nv.src = apiBase() + "/navmap?t=" + Date.now();
         pullBtn.style.display = "";
+        pollHidden();
+        if (hintTimer) clearInterval(hintTimer);
+        hintTimer = setInterval(pollHidden, 3000);
       } else {
         nv.removeAttribute("src");
         pullBtn.style.display = "none";
+        setHint(false);
+        if (hintTimer) { clearInterval(hintTimer); hintTimer = null; }
         if (window.__ets2Map) setTimeout(function(){ window.__ets2Map.invalidateSize(); }, 50);
       }
     }
