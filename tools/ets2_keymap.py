@@ -97,7 +97,9 @@ APP_ACTIONS = {
     "airhorn":     ("airhorn",),
     "ret_up":      ("retarderup",),
     "ret_down":    ("retarderdown",),
-    "handbrake":   ("handbrake",),
+    # 游戏里停车制动的动作名是 parkingbrake（默认 Space）；
+    # handbrake 只是手柄语义，键盘侧必须查 parkingbrake 才能跟到用户改过的键
+    "handbrake":   ("parkingbrake", "handbrake"),
     "ignition":    ("ignitionstrt", "ignitionon", "ignitionoff"),
     "beacon":      ("beacon",),
     "enginebrake": ("engbraketog", "engbrakeup", "engbrakedwn"),

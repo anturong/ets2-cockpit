@@ -119,6 +119,10 @@ body{
 .mapwrap.navmode .compass,.mapwrap.navmode .mapscale{display:none}
 .mapwrap.navmode #navmapView{display:block!important}
 
+/* 真实地图模式下，隐藏没有真实数据支撑的示意元素（到达/交货时间、转弯提示、比例尺、指北） */
+#v-nav .eta .c:nth-child(3),#v-nav .eta .c:nth-child(4),
+#v-nav .turn,#v-nav .mapscale,#v-nav .compass{display:none}
+
 /* 左侧功能坞 */
 .dock{
   border-right:1px solid var(--line);background:rgba(8,12,16,.5);
@@ -651,6 +655,7 @@ body{
                   <button id="zin" aria-label="放大地图"><svg viewBox="0 0 24 24"><use href="#i-zin" xlink:href="#i-zin" stroke="currentColor"/></svg></button>
                   <button id="zout" aria-label="缩小地图"><svg viewBox="0 0 24 24"><use href="#i-zout" xlink:href="#i-zout" stroke="currentColor"/></svg></button>
                   <button id="navmapToggle" aria-label="切换游戏内导航" title="游戏内导航 / 真实地图">游戏导航</button>
+                  <button id="navPull" aria-label="呼出游戏内导航" title="让游戏里显示 Route Advisor 导航面板（F3）">呼出导航</button>
                 </div>
                 <!-- 游戏内导航画面（抓游戏窗口导航屏），默认隐藏 -->
                 <img id="navmapView" alt="游戏内导航" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05070A;display:none;z-index:2">
@@ -1040,7 +1045,9 @@ body{
     var nv = document.getElementById("navmapView");
     var wrap = document.querySelector("#v-nav .mapwrap");
     if (!btn || !nv || !wrap) return;
-    var gameMode = true;   // 默认就用游戏内导航画面
+    // 默认用游戏内导航：进入时由 App 主动“呼出”F3，只取面板里的地图局部显示。
+    // 切到“真实地图”则完全不碰游戏画面（PC 上不出现任何额外 HUD）。
+    var gameMode = true;
     // 注意：本段可能早于 config.js 注入 __ETS2_HOST，必须每次取值时再解析，不能缓存
     function apiBase(){
       if (window.__ets2ApiBase) return window.__ets2ApiBase();
@@ -1053,10 +1060,28 @@ body{
       btn.textContent = gameMode ? "真实地图" : "游戏导航";
       if (gameMode) {
         nv.src = apiBase() + "/navmap?t=" + Date.now();
+        pullBtn.style.display = "";
       } else {
         nv.removeAttribute("src");
+        pullBtn.style.display = "none";
         if (window.__ets2Map) setTimeout(function(){ window.__ets2Map.invalidateSize(); }, 50);
       }
+    }
+
+    // 显式呼出：只按一次 F3，绝不自动触发（自动按会误关用户正在看的导航）
+    var pullBtn = document.getElementById("navPull");
+    if (pullBtn) {
+      pullBtn.addEventListener("click", function(){
+        var base = apiBase();
+        pullBtn.disabled = true;
+        fetch(base + "/navmap/ensure?force=1", {cache: "no-store"})
+          .then(function(r){ return r.json(); })
+          .catch(function(){})
+          .then(function(){
+            pullBtn.disabled = false;
+            nv.src = base + "/navmap?t=" + Date.now();
+          });
+      });
     }
     btn.addEventListener("click", function(){ gameMode = !gameMode; apply(); });
     // 每次切到导航页若处于游戏模式，重连流（MJPEG 断开后需重连）
@@ -1066,9 +1091,8 @@ body{
       });
     });
     apply();
-    // 页面完全加载后再重挂一次：此时 config.js 已把真实 host 写进 __ETS2_HOST
+    // 页面完全加载后再挂一次：此时 config.js 已把真实 host 写进 __ETS2_HOST
     window.addEventListener("load", function(){ if (gameMode) apply(); });
-    setTimeout(function(){ if (gameMode) apply(); }, 800);
   })();
 
   /* ---------- 波形 ---------- */

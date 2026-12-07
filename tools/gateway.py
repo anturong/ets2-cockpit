@@ -197,6 +197,35 @@ class Handler(BaseHTTPRequestHandler):
                 ok, msg = False, "invalid ms"
         return self._send_json(200 if ok else 400, {"ok": ok, "msg": msg})
 
+    def _handle_navmap_ensure(self, q):
+        """呼出/收起游戏内导航面板（F3）。
+
+        F3 是开关，自动按有"关掉用户正在看的导航"的风险，因此默认不改变游戏状态：
+          - 不带 force：只回报当前裁切区亮度，供 App 判断是否需要在界面上提示；
+          - 带 force=1：真的按一次 F3（由 App 上的「呼出导航」按钮显式发起）。
+        """
+        force = str(q.get("force", "")).lower() in ("1", "true", "yes")
+        before = mjpeg_server.nav_mean_luma()
+        if not force:
+            return self._send_json(200, {
+                "ok": True, "pressed": False,
+                "luma": None if before is None else round(before, 1),
+                "crop": mjpeg_server.NAV_CROP,
+            })
+        key_server.tap("hud", 120)
+        after = before
+        for _ in range(8):
+            time.sleep(0.35)
+            after = mjpeg_server.nav_mean_luma()
+            if after is not None and after >= 8:
+                break
+        return self._send_json(200, {
+            "ok": True, "pressed": True,
+            "before": None if before is None else round(before, 1),
+            "after": None if after is None else round(after, 1),
+            "crop": mjpeg_server.NAV_CROP,
+        })
+
     def _handle_navmap(self, q):
         """导航地图 MJPEG：抓游戏窗口里的导航区域，单帧源多连接共享。"""
         if q.get("frame") in ("1", "true"):
@@ -330,6 +359,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._handle_stream()
         if path == "/navmap":
             return self._handle_navmap(q)
+        if path == "/navmap/ensure":
+            return self._handle_navmap_ensure(q)
         if path == "/navmap/crop":
             if "x" in q or "w" in q:
                 ok = mjpeg_server.save_nav_crop(q)

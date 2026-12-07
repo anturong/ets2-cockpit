@@ -359,6 +359,32 @@ def start_ffmpeg():
 
 
 # ---- 导航地图抓取线程：按 NAV_CROP 比例裁切客户区，直接出 JPEG ----
+def nav_mean_luma():
+    """当前导航裁切区域的平均亮度（0-255）；无帧返回 None。
+    用来判断游戏内导航面板是否可见（全黑 = 面板被隐藏或不在该位置）。"""
+    with _frame_lock:
+        src = _frame["data"]
+        fw, fh = _frame["w"], _frame["h"]
+    if not src or fw < 32 or fh < 32:
+        return None
+    cx = max(0, min(int(NAV_CROP["x"] * fw), fw - 16))
+    cy = max(0, min(int(NAV_CROP["y"] * fh), fh - 16))
+    cw = max(16, min(int(NAV_CROP["w"] * fw), fw - cx))
+    ch = max(16, min(int(NAV_CROP["h"] * fh), fh - cy))
+    total = 0
+    n = 0
+    for y in range(cy, cy + ch, 4):
+        base = (y * fw + cx) * 4
+        for x in range(0, cw * 4, 16):
+            i = base + x
+            if i + 2 >= len(src):
+                continue
+            b, g, r = src[i], src[i + 1], src[i + 2]
+            total += (r * 299 + g * 587 + b * 114) // 1000
+            n += 1
+    return (total / n) if n else None
+
+
 def nav_loop():
     """从主通道最新帧里裁出导航区域并编码 JPEG。复用同一帧可避免两个线程
     同时 PrintWindow 导致其中一路抓成黑屏（DirectX 窗口已知问题）。"""
