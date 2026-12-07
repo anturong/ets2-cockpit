@@ -51,14 +51,12 @@
   }
 
   function loadCities() {
-    if (cities || citiesTried) return;
+    // 空对象也要重试：首次执行时 cities.js 可能还没注入
+    if (cities && Object.keys(cities).length) return;
+    // 页面运行在 file:///android_asset/web/ 下，fetch 会被 WebView 安全策略拦截，
+    // 因此城市表由 cities.js 以 window.__ETS2_CITIES 形式直接注入。
+    cities = window.__ETS2_CITIES || {};
     citiesTried = true;
-    var ctl = new AbortController();
-    var to = setTimeout(function () { ctl.abort(); }, 2500);
-    fetch("cities.json", { signal: ctl.signal, cache: "force-cache" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { clearTimeout(to); cities = d || {}; })
-      .catch(function () { clearTimeout(to); cities = {}; });
   }
 
   function findCity(name) {

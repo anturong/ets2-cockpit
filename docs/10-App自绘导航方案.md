@@ -94,12 +94,42 @@ SCS SDK MMF
 - [ ] OSRM 国内可用性实测；不通则考虑网关加 `/route` 代理（PC 已有服务，用户无需额外操作）
 - [ ] 预缓存欧洲 z6-z12 瓦片
 
-## 8. 新增文件
+## 8. 真机验证（2026-12-07，平板 v0.6.0）
+
+用 CDP 注入一份假的实时遥测（车在德国中部、目的地 Berlin、剩余 487km / 5h12m），不依赖游戏运行：
+
+| 检查项 | 结果 |
+|---|---|
+| `geo.js` / `cities.js` / `navplan.js` 加载 | ✅ |
+| `__ets2Geo.toLatLng` 坐标换算 | ✅ `[50.2174, 9.1216]` |
+| 目的地旗帜标记 | ✅ |
+| Leaflet Canvas 图层 | ✅ `2020x1330` |
+| 城市表 | ✅ 163 键 |
+| ETA / 限速卡片 | ✅ 487 / 5:12 / 25 |
+| OSRM 路由 | ✅ **返回 200，画出真实道路折线**（不是直线兜底） |
+
+截图确认：欧洲底图正常，青绿色路线从车辆位置（左下）延伸到柏林（右上旗帜），车辆位置与朝向标记正常，右侧行程卡显示遥测值。
+
+### 验证过程中修掉的两个坑
+
+1. **`fetch("cities.json")` 在 `file:///android_asset/web/` 下被 WebView 拦截**
+   → 改为 `cities.js` 用 `<script>` 标签注入 `window.__ETS2_CITIES`
+   → 同时修正 `loadCities()`：空对象也要重试，否则第一次失败后永久不加载
+2. **`bridge.js` 每 500ms 覆盖 `__ets2T`**，CDP 注入的假数据会被冲掉
+   → 验证脚本用 `Object.defineProperty(writable:false)` 注入只读假遥测
+
+### 关于连接对话框
+
+平板上出现过「连接 PC 宿主，连接 3 次失败」的弹窗，但实际 `ping 192.168.3.200` 通、WebView `fetch http://192.168.3.200:8890/ping` 返回 **200**。属于 App 启动早于网关的时序误报，不是真断连。
+
+## 9. 新增文件
 
 | 文件 | 作用 |
 |---|---|
 | `app/web/geo.js` | 坐标转换单一入口，支持热替换模型 |
 | `app/web/navplan.js` | 自绘导航主逻辑：目的地、路线、ETA、兜底 |
-| `app/web/cities.json` | 城市名 + ID → 经纬度（163 键） |
+| `app/web/cities.json` | 城市名 + ID → 经纬度（163 键，数据源） |
+| `app/web/cities.js` | 由 cities.json 生成，WebView 用 script 标签加载 |
 | `tools/calibrate_geo.py` | 控制点采集与二次最小二乘拟合（纯标准库） |
 | `tools/geo_controls.json` | 控制点数据（采集后生成） |
+| `tools/cdp_nav_verify.py` | 注入假遥测验证自绘链路（只读注入，防 bridge 覆盖） |
