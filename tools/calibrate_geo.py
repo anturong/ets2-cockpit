@@ -148,7 +148,7 @@ def main():
             out.append("    %s: {lat: %s, lon: %s}," %
                        (json.dumps(region), fmt(lat_c), fmt(lon_c)))
         out += ["  };",
-                "  function eval(c, x, z) {",
+                "  function evalPoly(c, x, z) {",
                 "    var u = x / 10000, v = z / 10000;",
                 "    var f = [1, u, v, u*u, u*v, v*v];",
                 "    var r = 0; for (var i=0;i<6;i++) r += f[i]*c[i]; return r;",

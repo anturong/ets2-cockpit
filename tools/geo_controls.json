@@ -1,294 +1,1686 @@
 {
   "eu": [
     {
+      "name": "Aalborg",
+      "gameCity": "aalborg",
+      "x": 855.258,
+      "z": -35995.1,
+      "lat": 57.048,
+      "lon": 9.9187
+    },
+    {
       "name": "Aarhus",
       "gameCity": "aarhus",
       "x": 1808.59,
       "z": -30744.9,
-      "lat": 56.1629,
-      "lon": 10.2039
+      "lat": 56.15674,
+      "lon": 10.21076
     },
     {
       "name": "Amsterdam",
       "gameCity": "amsterdam",
       "x": -18598.7,
       "z": -11736.2,
-      "lat": 52.3676,
-      "lon": 4.9041
+      "lat": 52.37403,
+      "lon": 4.88969
     },
     {
-      "name": "Barcelona",
-      "gameCity": "barcelona",
-      "x": -38510.0,
-      "z": 49926.6,
-      "lat": 41.3874,
-      "lon": 2.1686
+      "name": "Angers",
+      "gameCity": "angers",
+      "x": -43531.5,
+      "z": 12968.1,
+      "lat": 47.47156,
+      "lon": -0.55202
     },
     {
-      "name": "Bergen",
-      "gameCity": "bergen",
-      "x": -10512.6,
-      "z": -55447.4,
-      "lat": 60.3913,
-      "lon": 5.3221
+      "name": "Antwerpen",
+      "gameCity": "antwerp",
+      "x": -21215.1,
+      "z": -5293.52,
+      "lat": 51.22047,
+      "lon": 4.40026
+    },
+    {
+      "name": "Arad",
+      "gameCity": "arad",
+      "x": 41265.9,
+      "z": 24603.7,
+      "lat": 46.18333,
+      "lon": 21.31667
+    },
+    {
+      "name": "Arnhem",
+      "gameCity": "arnhem",
+      "x": -14732.1,
+      "z": -8798.42,
+      "lat": 51.98,
+      "lon": 5.91111
+    },
+    {
+      "name": "Bacău",
+      "gameCity": "bacau",
+      "x": 62751.6,
+      "z": 20434.6,
+      "lat": 46.56718,
+      "lon": 26.91384
+    },
+    {
+      "name": "Bad Oeynhausen",
+      "gameCity": "bado",
+      "x": -5724.91,
+      "z": -9493.73,
+      "lat": 52.20699,
+      "lon": 8.80365
+    },
+    {
+      "name": "Baia Mare",
+      "gameCity": "baiamare",
+      "x": 49264.7,
+      "z": 15764.6,
+      "lat": 47.65729,
+      "lon": 23.56808
+    },
+    {
+      "name": "Bălţi",
+      "gameCity": "balti",
+      "x": 65823.7,
+      "z": 12512.0,
+      "lat": 47.76291,
+      "lon": 27.92854
+    },
+    {
+      "name": "Basel",
+      "gameCity": "basel",
+      "x": -11649.5,
+      "z": 17001.7,
+      "lat": 47.55839,
+      "lon": 7.57327
+    },
+    {
+      "name": "Bielsko-Biała",
+      "gameCity": "bbiala",
+      "x": 31293.1,
+      "z": 5749.52,
+      "lat": 49.82245,
+      "lon": 19.04686
     },
     {
       "name": "Berlin",
       "gameCity": "berlin",
       "x": 10343.0,
       "z": -9903.56,
-      "lat": 52.52,
-      "lon": 13.405
+      "lat": 52.52437,
+      "lon": 13.41053
     },
     {
       "name": "Bern",
       "gameCity": "bern",
       "x": -12730.8,
       "z": 20130.1,
-      "lat": 46.948,
-      "lon": 7.4474
+      "lat": 46.94809,
+      "lon": 7.44744
     },
     {
-      "name": "Bilbao",
-      "gameCity": "bilbao",
-      "x": -58174.8,
-      "z": 32488.9,
-      "lat": 43.263,
-      "lon": -2.935
+      "name": "Białystok",
+      "gameCity": "bialystok",
+      "x": 44098.4,
+      "z": -15083.4,
+      "lat": 53.13333,
+      "lon": 23.16433
+    },
+    {
+      "name": "Bologna",
+      "gameCity": "bologna",
+      "x": 1914.67,
+      "z": 35291.0,
+      "lat": 44.49381,
+      "lon": 11.33875
     },
     {
       "name": "Bordeaux",
       "gameCity": "borde",
       "x": -47905.3,
       "z": 27492.5,
-      "lat": 44.8378,
-      "lon": -0.5792
+      "lat": 44.84124,
+      "lon": -0.58046
     },
     {
       "name": "Bratislava",
       "gameCity": "bratislava",
       "x": 24823.3,
       "z": 14831.0,
-      "lat": 48.1486,
-      "lon": 17.1077
+      "lat": 48.14816,
+      "lon": 17.10674
     },
     {
       "name": "Bremen",
       "gameCity": "bremen",
       "x": -4919.98,
       "z": -14099.2,
-      "lat": 53.0793,
-      "lon": 8.8017
+      "lat": 53.07582,
+      "lon": 8.80717
+    },
+    {
+      "name": "Bremerhaven",
+      "gameCity": "bremerhaven",
+      "x": -5715.6,
+      "z": -16976.6,
+      "lat": 53.55357,
+      "lon": 8.57553
     },
     {
       "name": "Brno",
       "gameCity": "brno",
       "x": 22273.8,
       "z": 8964.95,
-      "lat": 49.1951,
-      "lon": 16.6068
+      "lat": 49.19522,
+      "lon": 16.60796
+    },
+    {
+      "name": "Brussel",
+      "gameCity": "brussel",
+      "x": -21853.1,
+      "z": -2960.22,
+      "lat": 50.85045,
+      "lon": 4.34878
+    },
+    {
+      "name": "Bucureşti",
+      "gameCity": "bucuresti",
+      "x": 61238.3,
+      "z": 32579.0,
+      "lat": 44.43225,
+      "lon": 26.10626
     },
     {
       "name": "Budapest",
       "gameCity": "budapest",
       "x": 32367.8,
       "z": 17882.7,
-      "lat": 47.4979,
-      "lon": 19.0402
+      "lat": 47.49835,
+      "lon": 19.04045
+    },
+    {
+      "name": "Bydgoszcz",
+      "gameCity": "bydgoszcz",
+      "x": 26440.3,
+      "z": -13850.1,
+      "lat": 53.1235,
+      "lon": 18.00762
+    },
+    {
+      "name": "Banská Bystrica",
+      "gameCity": "bystrica",
+      "x": 32657.6,
+      "z": 10680.5,
+      "lat": 48.73947,
+      "lon": 19.14932
+    },
+    {
+      "name": "Caen",
+      "gameCity": "caen",
+      "x": -40904.6,
+      "z": 3042.14,
+      "lat": 49.18585,
+      "lon": -0.35912
+    },
+    {
+      "name": "Calais",
+      "gameCity": "calais",
+      "x": -30243.0,
+      "z": -4985.64,
+      "lat": 50.95194,
+      "lon": 1.85635
+    },
+    {
+      "name": "Cherbourg",
+      "gameCity": "cherb",
+      "x": -45091.8,
+      "z": -447.961,
+      "lat": 49.63984,
+      "lon": -1.61636
+    },
+    {
+      "name": "Cieszyn",
+      "gameCity": "cieszyn",
+      "x": 29295.3,
+      "z": 6348.3,
+      "lat": 49.75133,
+      "lon": 18.63213
+    },
+    {
+      "name": "Cluj-Napoca",
+      "gameCity": "cluj",
+      "x": 49554.8,
+      "z": 20421.1,
+      "lat": 46.76667,
+      "lon": 23.6
+    },
+    {
+      "name": "Craiova",
+      "gameCity": "craiova",
+      "x": 52254.7,
+      "z": 34444.2,
+      "lat": 44.31667,
+      "lon": 23.8
+    },
+    {
+      "name": "Debrecen",
+      "gameCity": "debrecen",
+      "x": 41641.6,
+      "z": 17483.7,
+      "lat": 47.53167,
+      "lon": 21.62444
+    },
+    {
+      "name": "Dijon",
+      "gameCity": "dijon",
+      "x": -22312.0,
+      "z": 16721.5,
+      "lat": 47.31344,
+      "lon": 5.01391
     },
     {
       "name": "Dortmund",
       "gameCity": "dortmund",
       "x": -10270.5,
       "z": -5598.41,
-      "lat": 51.5136,
-      "lon": 7.4653
+      "lat": 51.51494,
+      "lon": 7.466
     },
     {
       "name": "Dresden",
       "gameCity": "dresden",
       "x": 12411.8,
       "z": -1606.27,
-      "lat": 51.0504,
-      "lon": 13.7373
+      "lat": 51.05089,
+      "lon": 13.73832
+    },
+    {
+      "name": "Duisburg",
+      "gameCity": "duisburg",
+      "x": -12913.6,
+      "z": -6170.93,
+      "lat": 51.43247,
+      "lon": 6.76516
+    },
+    {
+      "name": "Düsseldorf",
+      "gameCity": "dusseldorf",
+      "x": -13377.2,
+      "z": -4399.6,
+      "lat": 51.22319,
+      "lon": 6.77927
     },
     {
       "name": "Eindhoven",
       "gameCity": "eindhoven",
       "x": -17314.1,
       "z": -6355.64,
-      "lat": 51.4416,
-      "lon": 5.4697
+      "lat": 51.44083,
+      "lon": 5.47778
+    },
+    {
+      "name": "Erfurt",
+      "gameCity": "erfurt",
+      "x": 2436.19,
+      "z": -1733.77,
+      "lat": 50.97734,
+      "lon": 11.03536
+    },
+    {
+      "name": "Esbjerg",
+      "gameCity": "esbjerg",
+      "x": -4699.43,
+      "z": -27555.9,
+      "lat": 55.47028,
+      "lon": 8.45187
+    },
+    {
+      "name": "Firenze",
+      "gameCity": "firenze",
+      "x": 1346.24,
+      "z": 39804.2,
+      "lat": 43.77925,
+      "lon": 11.24626
+    },
+    {
+      "name": "Flensburg",
+      "gameCity": "flensburg",
+      "x": -780.336,
+      "z": -22997.3,
+      "lat": 54.78805,
+      "lon": 9.43722
+    },
+    {
+      "name": "Frankfurt am Main",
+      "gameCity": "frankfurt",
+      "x": -6112.34,
+      "z": 2633.59,
+      "lat": 50.11552,
+      "lon": 8.68417
+    },
+    {
+      "name": "Frederikshavn",
+      "gameCity": "frederikshv",
+      "x": 2711.7,
+      "z": -38141.5,
+      "lat": 57.44073,
+      "lon": 10.53661
+    },
+    {
+      "name": "Fürth",
+      "gameCity": "furth",
+      "x": 1249.49,
+      "z": 5970.42,
+      "lat": 49.47593,
+      "lon": 10.98856
+    },
+    {
+      "name": "Gdańsk",
+      "gameCity": "gdansk",
+      "x": 28343.1,
+      "z": -20619.5,
+      "lat": 54.35227,
+      "lon": 18.64912
+    },
+    {
+      "name": "Gdynia",
+      "gameCity": "gdynia",
+      "x": 28154.4,
+      "z": -22045.9,
+      "lat": 54.51889,
+      "lon": 18.53188
+    },
+    {
+      "name": "Genève",
+      "gameCity": "geneve",
+      "x": -18099.1,
+      "z": 23717.0,
+      "lat": 46.20222,
+      "lon": 6.14569
+    },
+    {
+      "name": "Genova",
+      "gameCity": "genova",
+      "x": -7493.95,
+      "z": 35487.7,
+      "lat": 44.40478,
+      "lon": 8.94439
+    },
+    {
+      "name": "Göteborg",
+      "gameCity": "goteborg",
+      "x": 7235.89,
+      "z": -40227.5,
+      "lat": 57.70716,
+      "lon": 11.96679
+    },
+    {
+      "name": "Graz",
+      "gameCity": "graz",
+      "x": 18216.5,
+      "z": 20552.7,
+      "lat": 47.06733,
+      "lon": 15.44197
+    },
+    {
+      "name": "Groningen",
+      "gameCity": "groningen",
+      "x": -12437.6,
+      "z": -15468.7,
+      "lat": 53.21917,
+      "lon": 6.56667
+    },
+    {
+      "name": "Halle (Saale)",
+      "gameCity": "halle",
+      "x": 5833.82,
+      "z": -5407.88,
+      "lat": 51.48158,
+      "lon": 11.97947
     },
     {
       "name": "Hamburg",
       "gameCity": "hamburg",
       "x": 83.6914,
       "z": -16704.2,
-      "lat": 53.5511,
-      "lon": 9.9937
+      "lat": 53.55073,
+      "lon": 9.99302
+    },
+    {
+      "name": "Hämeenlinna",
+      "gameCity": "hameenlinna",
+      "x": 42545.3,
+      "z": -59899.2,
+      "lat": 60.99596,
+      "lon": 24.46434
     },
     {
       "name": "Hannover",
       "gameCity": "hannover",
       "x": -1928.93,
       "z": -8916.4,
-      "lat": 52.3759,
-      "lon": 9.732
+      "lat": 52.37052,
+      "lon": 9.73322
+    },
+    {
+      "name": "Le Havre",
+      "gameCity": "havre",
+      "x": -38340.7,
+      "z": 1479.85,
+      "lat": 49.49346,
+      "lon": 0.10785
+    },
+    {
+      "name": "Helsingborg",
+      "gameCity": "helsingborg",
+      "x": 9405.2,
+      "z": -29882.4,
+      "lat": 56.04673,
+      "lon": 12.69437
     },
     {
       "name": "Helsinki",
       "gameCity": "helsinki",
       "x": 44357.5,
       "z": -55531.1,
-      "lat": 60.1699,
-      "lon": 24.9384
+      "lat": 60.16952,
+      "lon": 24.93545
+    },
+    {
+      "name": "Herning",
+      "gameCity": "herning",
+      "x": -3455.63,
+      "z": -30797.0,
+      "lat": 56.13615,
+      "lon": 8.97662
+    },
+    {
+      "name": "Holstebro",
+      "gameCity": "holstebro",
+      "x": -3816.61,
+      "z": -32659.8,
+      "lat": 56.36009,
+      "lon": 8.61607
+    },
+    {
+      "name": "IJmuiden",
+      "gameCity": "ijmuiden",
+      "x": -19700.3,
+      "z": -12077.1,
+      "lat": 52.4603,
+      "lon": 4.61048
     },
     {
       "name": "Innsbruck",
       "gameCity": "innsbruck",
       "x": 2250.09,
       "z": 19214.1,
-      "lat": 47.2692,
-      "lon": 11.4041
+      "lat": 47.26266,
+      "lon": 11.39454
     },
     {
-      "name": "Lille",
-      "gameCity": "lille",
-      "x": -26495.9,
-      "z": -2483.4,
-      "lat": 50.6292,
-      "lon": 3.0573
+      "name": "Joensuu",
+      "gameCity": "joensuu",
+      "x": 54766.7,
+      "z": -70556.7,
+      "lat": 62.60118,
+      "lon": 29.76316
+    },
+    {
+      "name": "Jönköping",
+      "gameCity": "jonkoping",
+      "x": 14177.3,
+      "z": -39575.6,
+      "lat": 57.78145,
+      "lon": 14.15618
+    },
+    {
+      "name": "Jyväskylä",
+      "gameCity": "jyvaskyla",
+      "x": 44157.5,
+      "z": -67111.2,
+      "lat": 62.24147,
+      "lon": 25.72088
+    },
+    {
+      "name": "Kalmar",
+      "gameCity": "kalmar",
+      "x": 20559.5,
+      "z": -33634.5,
+      "lat": 56.66157,
+      "lon": 16.36163
+    },
+    {
+      "name": "Karlskrona",
+      "gameCity": "karlskrona",
+      "x": 17145.6,
+      "z": -30862.4,
+      "lat": 56.16156,
+      "lon": 15.58661
+    },
+    {
+      "name": "Kassel",
+      "gameCity": "kassel",
+      "x": -3031.32,
+      "z": -3898.7,
+      "lat": 51.31667,
+      "lon": 9.5
+    },
+    {
+      "name": "Katowice",
+      "gameCity": "katowice",
+      "x": 30728.8,
+      "z": 2458.83,
+      "lat": 50.2597,
+      "lon": 19.02173
+    },
+    {
+      "name": "Kaunas",
+      "gameCity": "kaunas",
+      "x": 45413.9,
+      "z": -24878.1,
+      "lat": 54.90156,
+      "lon": 23.90909
+    },
+    {
+      "name": "Kiel",
+      "gameCity": "kiel",
+      "x": 188.074,
+      "z": -20826.7,
+      "lat": 54.32133,
+      "lon": 10.13489
+    },
+    {
+      "name": "Kielce",
+      "gameCity": "kielce",
+      "x": 36896.1,
+      "z": -1011.63,
+      "lat": 50.87033,
+      "lon": 20.62752
+    },
+    {
+      "name": "Klagenfurt am Wörthersee",
+      "gameCity": "klagenfurt",
+      "x": 14001.3,
+      "z": 23027.6,
+      "lat": 46.62472,
+      "lon": 14.30528
+    },
+    {
+      "name": "Klaipėda",
+      "gameCity": "klaipeda",
+      "x": 36096.1,
+      "z": -28599.8,
+      "lat": 55.7068,
+      "lon": 21.13912
+    },
+    {
+      "name": "København",
+      "gameCity": "kobenhavn",
+      "x": 7430.59,
+      "z": -27923.0,
+      "lat": 55.67594,
+      "lon": 12.56553
+    },
+    {
+      "name": "Kolding",
+      "gameCity": "kolding",
+      "x": -1459.68,
+      "z": -27181.4,
+      "lat": 55.4904,
+      "lon": 9.47216
+    },
+    {
+      "name": "Köln",
+      "gameCity": "koln",
+      "x": -13150.8,
+      "z": -2732.75,
+      "lat": 50.93333,
+      "lon": 6.95
+    },
+    {
+      "name": "Košice",
+      "gameCity": "kosice",
+      "x": 39843.9,
+      "z": 10494.4,
+      "lat": 48.71441,
+      "lon": 21.25802
+    },
+    {
+      "name": "Koszalin",
+      "gameCity": "koszalin",
+      "x": 20321.5,
+      "z": -19548.9,
+      "lat": 54.19438,
+      "lon": 16.17222
+    },
+    {
+      "name": "Kraków",
+      "gameCity": "krakow",
+      "x": 34470.3,
+      "z": 3249.68,
+      "lat": 50.06143,
+      "lon": 19.93658
+    },
+    {
+      "name": "Kristianstad",
+      "gameCity": "kristianstad",
+      "x": 13704.1,
+      "z": -29967.9,
+      "lat": 56.03129,
+      "lon": 14.15242
+    },
+    {
+      "name": "Krosno",
+      "gameCity": "krosno",
+      "x": 40842.8,
+      "z": 4645.48,
+      "lat": 49.68866,
+      "lon": 21.77058
+    },
+    {
+      "name": "Kuopio",
+      "gameCity": "kuopio",
+      "x": 48984.6,
+      "z": -72219.8,
+      "lat": 62.89238,
+      "lon": 27.67703
+    },
+    {
+      "name": "Lahti",
+      "gameCity": "lahti",
+      "x": 45112.6,
+      "z": -60580.5,
+      "lat": 60.98267,
+      "lon": 25.66151
+    },
+    {
+      "name": "Leipzig",
+      "gameCity": "leipzig",
+      "x": 7238.62,
+      "z": -3384.61,
+      "lat": 51.33962,
+      "lon": 12.37129
+    },
+    {
+      "name": "Liège",
+      "gameCity": "liege",
+      "x": -17181.5,
+      "z": -1231.25,
+      "lat": 50.63373,
+      "lon": 5.56749
+    },
+    {
+      "name": "Liepāja",
+      "gameCity": "liepaja",
+      "x": 35501.9,
+      "z": -33348.1,
+      "lat": 56.50474,
+      "lon": 21.01085
+    },
+    {
+      "name": "Limoges",
+      "gameCity": "limoges",
+      "x": -38531.9,
+      "z": 22567.9,
+      "lat": 45.83362,
+      "lon": 1.24759
+    },
+    {
+      "name": "Linköping",
+      "gameCity": "linkoping",
+      "x": 18586.1,
+      "z": -43325.2,
+      "lat": 58.41086,
+      "lon": 15.62157
+    },
+    {
+      "name": "Linz",
+      "gameCity": "linz",
+      "x": 13665.7,
+      "z": 13754.6,
+      "lat": 48.30639,
+      "lon": 14.28611
+    },
+    {
+      "name": "Livorno",
+      "gameCity": "livorno",
+      "x": -2384.46,
+      "z": 39730.7,
+      "lat": 43.54427,
+      "lon": 10.32615
     },
     {
       "name": "Ljubljana",
       "gameCity": "ljubljana",
       "x": 14709.9,
       "z": 26484.0,
-      "lat": 46.0569,
-      "lon": 14.5058
+      "lat": 46.05108,
+      "lon": 14.50513
+    },
+    {
+      "name": "Łódź",
+      "gameCity": "lodz",
+      "x": 31532.9,
+      "z": -6276.34,
+      "lat": 51.77058,
+      "lon": 19.47395
+    },
+    {
+      "name": "Lublin",
+      "gameCity": "lublin",
+      "x": 42859.6,
+      "z": -3967.52,
+      "lat": 51.25058,
+      "lon": 22.57009
     },
     {
       "name": "Lyon",
       "gameCity": "lyon",
       "x": -23869.8,
       "z": 25892.3,
-      "lat": 45.764,
-      "lon": 4.8357
+      "lat": 45.74906,
+      "lon": 4.84789
     },
     {
-      "name": "Oslo",
-      "gameCity": "oslo",
-      "x": 4390.91,
-      "z": -53410.5,
-      "lat": 59.9139,
-      "lon": 10.7522
+      "name": "Magdeburg",
+      "gameCity": "magdeburg",
+      "x": 4484.25,
+      "z": -7752.3,
+      "lat": 52.13129,
+      "lon": 11.63189
+    },
+    {
+      "name": "Malmö",
+      "gameCity": "malmo",
+      "x": 10744.9,
+      "z": -27481.2,
+      "lat": 55.60587,
+      "lon": 13.00073
+    },
+    {
+      "name": "Mannheim",
+      "gameCity": "mannheim",
+      "x": -7751.22,
+      "z": 6075.05,
+      "lat": 49.4891,
+      "lon": 8.46694
+    },
+    {
+      "name": "Le Mans",
+      "gameCity": "mans",
+      "x": -40038.6,
+      "z": 10523.9,
+      "lat": 48.0021,
+      "lon": 0.20251
+    },
+    {
+      "name": "Maribor",
+      "gameCity": "maribor",
+      "x": 18319.2,
+      "z": 24176.3,
+      "lat": 46.55583,
+      "lon": 15.64593
+    },
+    {
+      "name": "Mikkeli",
+      "gameCity": "mikkeli",
+      "x": 49304.6,
+      "z": -65111.0,
+      "lat": 61.68857,
+      "lon": 27.27227
+    },
+    {
+      "name": "Milano",
+      "gameCity": "milano",
+      "x": -6616.31,
+      "z": 28982.8,
+      "lat": 45.46427,
+      "lon": 9.18951
+    },
+    {
+      "name": "Modena",
+      "gameCity": "modena",
+      "x": 75.4609,
+      "z": 34539.4,
+      "lat": 44.64783,
+      "lon": 10.92539
+    },
+    {
+      "name": "Мукачеве (Mukacheve)",
+      "gameCity": "mukacheve",
+      "x": 45497.1,
+      "z": 11834.6,
+      "lat": 48.44248,
+      "lon": 22.718
+    },
+    {
+      "name": "München",
+      "gameCity": "munchen",
+      "x": 3179.07,
+      "z": 14133.0,
+      "lat": 48.13743,
+      "lon": 11.57549
+    },
+    {
+      "name": "Narva",
+      "gameCity": "narva",
+      "x": 53978.0,
+      "z": -52698.5,
+      "lat": 59.37722,
+      "lon": 28.19028
+    },
+    {
+      "name": "Nowogard",
+      "gameCity": "nowogard",
+      "x": 17888.8,
+      "z": -16557.9,
+      "lat": 53.67437,
+      "lon": 15.1163
+    },
+    {
+      "name": "Nürnberg",
+      "gameCity": "nurnberg",
+      "x": 1987.47,
+      "z": 6221.02,
+      "lat": 49.45421,
+      "lon": 11.07752
+    },
+    {
+      "name": "Oberhausen",
+      "gameCity": "oberhausen",
+      "x": -11793.2,
+      "z": -5322.95,
+      "lat": 51.47805,
+      "lon": 6.8625
+    },
+    {
+      "name": "Odense",
+      "gameCity": "odense",
+      "x": 1617.69,
+      "z": -26700.4,
+      "lat": 55.39594,
+      "lon": 10.38831
+    },
+    {
+      "name": "Olsztyn",
+      "gameCity": "olsztyn",
+      "x": 34758.6,
+      "z": -17885.9,
+      "lat": 53.78376,
+      "lon": 20.49272
+    },
+    {
+      "name": "Opole",
+      "gameCity": "opole",
+      "x": 27536.9,
+      "z": -679.391,
+      "lat": 50.67119,
+      "lon": 17.92604
+    },
+    {
+      "name": "Oradea",
+      "gameCity": "oradea",
+      "x": 43493.9,
+      "z": 19439.1,
+      "lat": 47.0458,
+      "lon": 21.91833
+    },
+    {
+      "name": "Örebro",
+      "gameCity": "orebro",
+      "x": 17087.8,
+      "z": -48374.7,
+      "lat": 59.27412,
+      "lon": 15.2066
+    },
+    {
+      "name": "Orléans",
+      "gameCity": "orlea",
+      "x": -33526.4,
+      "z": 11781.6,
+      "lat": 47.90248,
+      "lon": 1.90407
+    },
+    {
+      "name": "Osnabrück",
+      "gameCity": "osnabruck",
+      "x": -7456.28,
+      "z": -9841.73,
+      "lat": 52.27411,
+      "lon": 8.05056
+    },
+    {
+      "name": "Ostrava",
+      "gameCity": "ostrava",
+      "x": 28231.9,
+      "z": 5136.1,
+      "lat": 49.83465,
+      "lon": 18.28204
+    },
+    {
+      "name": "Ostrołęka",
+      "gameCity": "ostroleka",
+      "x": 38890.4,
+      "z": -14259.3,
+      "lat": 53.08621,
+      "lon": 21.57566
+    },
+    {
+      "name": "Panevėžys",
+      "gameCity": "panevezys",
+      "x": 46296.1,
+      "z": -30215.8,
+      "lat": 55.73186,
+      "lon": 24.35983
     },
     {
       "name": "Paris",
       "gameCity": "paris",
       "x": -30494.9,
       "z": 6998.41,
-      "lat": 48.8566,
-      "lon": 2.3522
+      "lat": 48.85341,
+      "lon": 2.3488
+    },
+    {
+      "name": "Parma",
+      "gameCity": "parma",
+      "x": -2194.13,
+      "z": 32558.9,
+      "lat": 44.79935,
+      "lon": 10.32618
+    },
+    {
+      "name": "Pärnu",
+      "gameCity": "parnu",
+      "x": 44787.3,
+      "z": -44526.4,
+      "lat": 58.38588,
+      "lon": 24.49711
+    },
+    {
+      "name": "Pécs",
+      "gameCity": "pecs",
+      "x": 29039.9,
+      "z": 26311.6,
+      "lat": 46.07617,
+      "lon": 18.22814
+    },
+    {
+      "name": "Piatra Neamţ",
+      "gameCity": "piatra",
+      "x": 59773.0,
+      "z": 17823.8,
+      "lat": 46.91667,
+      "lon": 26.33333
+    },
+    {
+      "name": "Piła",
+      "gameCity": "pila",
+      "x": 21276.1,
+      "z": -14380.2,
+      "lat": 53.15145,
+      "lon": 16.73782
+    },
+    {
+      "name": "Płock",
+      "gameCity": "plock",
+      "x": 32393.4,
+      "z": -10665.9,
+      "lat": 52.54682,
+      "lon": 19.70638
+    },
+    {
+      "name": "Poitiers",
+      "gameCity": "poitiers",
+      "x": -41108.0,
+      "z": 18442.8,
+      "lat": 46.58261,
+      "lon": 0.34348
+    },
+    {
+      "name": "Pori",
+      "gameCity": "pori",
+      "x": 34896.6,
+      "z": -61757.5,
+      "lat": 61.48072,
+      "lon": 21.78518
+    },
+    {
+      "name": "Poznań",
+      "gameCity": "poznan",
+      "x": 22863.4,
+      "z": -9112.2,
+      "lat": 52.40692,
+      "lon": 16.92993
+    },
+    {
+      "name": "Praha",
+      "gameCity": "prague",
+      "x": 14299.7,
+      "z": 3978.97,
+      "lat": 50.08804,
+      "lon": 14.42076
+    },
+    {
+      "name": "Przemyśl",
+      "gameCity": "przemysl",
+      "x": 44670.6,
+      "z": 3973.53,
+      "lat": 49.78498,
+      "lon": 22.76728
+    },
+    {
+      "name": "Radom",
+      "gameCity": "radom",
+      "x": 38543.6,
+      "z": -4837.94,
+      "lat": 51.40253,
+      "lon": 21.14714
+    },
+    {
+      "name": "Reims",
+      "gameCity": "reims",
+      "x": -24021.9,
+      "z": 5799.34,
+      "lat": 49.26526,
+      "lon": 4.02853
+    },
+    {
+      "name": "Rēzekne",
+      "gameCity": "rezekne",
+      "x": 55267.1,
+      "z": -35697.3,
+      "lat": 56.51028,
+      "lon": 27.34
+    },
+    {
+      "name": "Rīga",
+      "gameCity": "riga",
+      "x": 44351.2,
+      "z": -36490.8,
+      "lat": 56.946,
+      "lon": 24.10589
+    },
+    {
+      "name": "Rostock",
+      "gameCity": "rostock",
+      "x": 6490.95,
+      "z": -18588.9,
+      "lat": 54.0887,
+      "lon": 12.14049
     },
     {
       "name": "Rotterdam",
       "gameCity": "rotterdam",
       "x": -20156.0,
       "z": -9135.8,
-      "lat": 51.9244,
-      "lon": 4.4777
+      "lat": 51.9225,
+      "lon": 4.47917
+    },
+    {
+      "name": "Rouen",
+      "gameCity": "rouen",
+      "x": -34886.4,
+      "z": 2583.58,
+      "lat": 49.44313,
+      "lon": 1.09932
+    },
+    {
+      "name": "Rovaniemi",
+      "gameCity": "rovaniemi",
+      "x": 41044.7,
+      "z": -91216.5,
+      "lat": 66.49897,
+      "lon": 25.68867
+    },
+    {
+      "name": "Русе (Ruse)",
+      "gameCity": "ruse",
+      "x": 62049.8,
+      "z": 36232.5,
+      "lat": 43.84872,
+      "lon": 25.9534
+    },
+    {
+      "name": "Rzeszów",
+      "gameCity": "rzeszow",
+      "x": 42993.9,
+      "z": 2919.09,
+      "lat": 50.04132,
+      "lon": 21.99901
     },
     {
       "name": "Salzburg",
       "gameCity": "salzburg",
       "x": 9075.84,
       "z": 16564.5,
-      "lat": 47.8095,
-      "lon": 13.055
+      "lat": 47.79941,
+      "lon": 13.04399
+    },
+    {
+      "name": "Sanok",
+      "gameCity": "sanok",
+      "x": 43027.8,
+      "z": 5134.43,
+      "lat": 49.55573,
+      "lon": 22.2056
+    },
+    {
+      "name": "Sibiu",
+      "gameCity": "sibiu",
+      "x": 52251.6,
+      "z": 26325.7,
+      "lat": 45.8,
+      "lon": 24.15
+    },
+    {
+      "name": "Siedlce",
+      "gameCity": "siedlce",
+      "x": 41651.7,
+      "z": -9261.17,
+      "lat": 52.16772,
+      "lon": 22.29006
+    },
+    {
+      "name": "Södertälje",
+      "gameCity": "sodertalje",
+      "x": 23525.2,
+      "z": -46319.9,
+      "lat": 59.19554,
+      "lon": 17.62525
     },
     {
       "name": "Stockholm",
       "gameCity": "stockholm",
       "x": 24747.3,
       "z": -47131.9,
-      "lat": 59.3293,
-      "lon": 18.0686
+      "lat": 59.32938,
+      "lon": 18.06871
+    },
+    {
+      "name": "Strasbourg",
+      "gameCity": "strasbourg",
+      "x": -10786.9,
+      "z": 11198.7,
+      "lat": 48.58392,
+      "lon": 7.74553
     },
     {
       "name": "Stuttgart",
       "gameCity": "stuttgart",
       "x": -4957.84,
       "z": 10047.0,
-      "lat": 48.7758,
-      "lon": 9.1829
+      "lat": 48.78232,
+      "lon": 9.17702
+    },
+    {
+      "name": "Sundsvall",
+      "gameCity": "sundsvall",
+      "x": 21950.3,
+      "z": -65749.8,
+      "lat": 62.39129,
+      "lon": 17.3063
+    },
+    {
+      "name": "Suwałki",
+      "gameCity": "suwalki",
+      "x": 43448.6,
+      "z": -21045.2,
+      "lat": 54.11175,
+      "lon": 22.93087
+    },
+    {
+      "name": "Świnoujście",
+      "gameCity": "swinoujscie",
+      "x": 13488.7,
+      "z": -17184.3,
+      "lat": 53.91053,
+      "lon": 14.24712
+    },
+    {
+      "name": "Szczecin",
+      "gameCity": "szczecin",
+      "x": 14765.1,
+      "z": -15406.9,
+      "lat": 53.42894,
+      "lon": 14.55302
+    },
+    {
+      "name": "Szeged",
+      "gameCity": "szeged",
+      "x": 36880.7,
+      "z": 24565.7,
+      "lat": 46.253,
+      "lon": 20.14824
     },
     {
       "name": "Tallinn",
       "gameCity": "tallinn",
       "x": 44770.9,
       "z": -50731.6,
-      "lat": 59.437,
-      "lon": 24.7536
+      "lat": 59.43696,
+      "lon": 24.75353
+    },
+    {
+      "name": "Tampere",
+      "gameCity": "tampere",
+      "x": 40069.1,
+      "z": -62656.5,
+      "lat": 61.49911,
+      "lon": 23.78712
+    },
+    {
+      "name": "Tartu",
+      "gameCity": "tartu",
+      "x": 51198.6,
+      "z": -46116.1,
+      "lat": 58.38062,
+      "lon": 26.72509
+    },
+    {
+      "name": "Timişoara",
+      "gameCity": "timisoara",
+      "x": 40392.8,
+      "z": 27328.8,
+      "lat": 45.75372,
+      "lon": 21.22571
+    },
+    {
+      "name": "Torino",
+      "gameCity": "torino",
+      "x": -12697.3,
+      "z": 30932.0,
+      "lat": 45.07049,
+      "lon": 7.68682
+    },
+    {
+      "name": "Tornio",
+      "gameCity": "tornio",
+      "x": 37743.5,
+      "z": -86984.2,
+      "lat": 65.84811,
+      "lon": 24.14662
     },
     {
       "name": "Toulouse",
       "gameCity": "toulouse",
       "x": -39911.4,
       "z": 34605.3,
-      "lat": 43.6047,
-      "lon": 1.4442
+      "lat": 43.60426,
+      "lon": 1.44367
+    },
+    {
+      "name": "Tours",
+      "gameCity": "tours",
+      "x": -38487.6,
+      "z": 14301.3,
+      "lat": 47.39484,
+      "lon": 0.70398
+    },
+    {
+      "name": "Trelleborg",
+      "gameCity": "trelleborg",
+      "x": 10808.3,
+      "z": -25887.0,
+      "lat": 55.37514,
+      "lon": 13.15691
+    },
+    {
+      "name": "Tukums",
+      "gameCity": "tukums",
+      "x": 41200.5,
+      "z": -37187.2,
+      "lat": 56.96764,
+      "lon": 23.15554
+    },
+    {
+      "name": "Turku",
+      "gameCity": "turku",
+      "x": 36549.0,
+      "z": -56133.1,
+      "lat": 60.45148,
+      "lon": 22.26869
+    },
+    {
+      "name": "Ulm",
+      "gameCity": "ulm",
+      "x": -2928.57,
+      "z": 12657.0,
+      "lat": 48.39841,
+      "lon": 9.99155
+    },
+    {
+      "name": "Umeå",
+      "gameCity": "umea",
+      "x": 29337.1,
+      "z": -74712.2,
+      "lat": 63.82842,
+      "lon": 20.25972
+    },
+    {
+      "name": "Uppsala",
+      "gameCity": "uppsala",
+      "x": 24021.5,
+      "z": -51634.5,
+      "lat": 59.85882,
+      "lon": 17.63889
+    },
+    {
+      "name": "Ужгород (Uzhhorod)",
+      "gameCity": "uzhhorod",
+      "x": 43781.0,
+      "z": 11200.1,
+      "lat": 48.6242,
+      "lon": 22.2947
+    },
+    {
+      "name": "Vaasa",
+      "gameCity": "vaasa",
+      "x": 33342.8,
+      "z": -70726.0,
+      "lat": 63.096,
+      "lon": 21.61577
+    },
+    {
+      "name": "Vaduz",
+      "gameCity": "vaduz",
+      "x": -3865.21,
+      "z": 18906.6,
+      "lat": 47.14151,
+      "lon": 9.52154
+    },
+    {
+      "name": "Vantaa",
+      "gameCity": "vantaa",
+      "x": 45004.3,
+      "z": -56661.7,
+      "lat": 60.29414,
+      "lon": 25.04099
+    },
+    {
+      "name": "Varkaus",
+      "gameCity": "varkaus",
+      "x": 50510.6,
+      "z": -68975.5,
+      "lat": 62.31533,
+      "lon": 27.873
+    },
+    {
+      "name": "Västerås",
+      "gameCity": "vasteraas",
+      "x": 20937.7,
+      "z": -50468.3,
+      "lat": 59.61617,
+      "lon": 16.55276
+    },
+    {
+      "name": "Växjö",
+      "gameCity": "vaxjo",
+      "x": 16044.4,
+      "z": -34835.6,
+      "lat": 56.87767,
+      "lon": 14.80906
+    },
+    {
+      "name": "Venezia",
+      "gameCity": "venezia",
+      "x": 5089.88,
+      "z": 30078.9,
+      "lat": 45.43713,
+      "lon": 12.33265
+    },
+    {
+      "name": "Ventspils",
+      "gameCity": "ventspils",
+      "x": 36547.4,
+      "z": -37959.7,
+      "lat": 57.39485,
+      "lon": 21.56121
+    },
+    {
+      "name": "Viborg",
+      "gameCity": "viborg",
+      "x": -1033.26,
+      "z": -33233.7,
+      "lat": 56.45319,
+      "lon": 9.40201
+    },
+    {
+      "name": "Vicenza",
+      "gameCity": "vicenza",
+      "x": 3032.82,
+      "z": 29533.5,
+      "lat": 45.54672,
+      "lon": 11.5475
+    },
+    {
+      "name": "Warszawa",
+      "gameCity": "warszawa",
+      "x": 37353.6,
+      "z": -9467.43,
+      "lat": 52.22977,
+      "lon": 21.01178
+    },
+    {
+      "name": "Wien",
+      "gameCity": "wien",
+      "x": 21298.3,
+      "z": 14215.5,
+      "lat": 48.20849,
+      "lon": 16.37208
+    },
+    {
+      "name": "Wrocław",
+      "gameCity": "wroclaw",
+      "x": 23500.3,
+      "z": -1890.36,
+      "lat": 51.10286,
+      "lon": 17.03006
+    },
+    {
+      "name": "Zamość",
+      "gameCity": "zamosc",
+      "x": 46167.3,
+      "z": -1538.1,
+      "lat": 50.72314,
+      "lon": 23.25196
+    },
+    {
+      "name": "Зеленоградск (Zelenogradsk)",
+      "gameCity": "zelenogradsk",
+      "x": 34230.9,
+      "z": -24320.9,
+      "lat": 54.95893,
+      "lon": 20.47668
+    },
+    {
+      "name": "Zgorzelec",
+      "gameCity": "zgorzelec",
+      "x": 16779.7,
+      "z": -1715.38,
+      "lat": 51.14942,
+      "lon": 15.00835
+    },
+    {
+      "name": "Zürich",
+      "gameCity": "zurich",
+      "x": -8473.81,
+      "z": 17968.5,
+      "lat": 47.36667,
+      "lon": 8.55
+    },
+    {
+      "name": "Zwolle",
+      "gameCity": "zwolle",
+      "x": -14526.0,
+      "z": -12292.1,
+      "lat": 52.5125,
+      "lon": 6.09444
     }
   ],
   "uk": [
+    {
+      "name": "Aberdeen",
+      "gameCity": "aberdeen",
+      "x": -38846.7,
+      "z": -55270.3,
+      "lat": 57.14369,
+      "lon": -2.09814
+    },
     {
       "name": "Birmingham",
       "gameCity": "birmingham",
       "x": -45951.1,
       "z": -20423.0,
-      "lat": 52.4862,
-      "lon": -1.8904
+      "lat": 52.48142,
+      "lon": -1.89983
+    },
+    {
+      "name": "Cambridge",
+      "gameCity": "cambridge",
+      "x": -36822.7,
+      "z": -16119.4,
+      "lat": 52.2,
+      "lon": 0.11667
+    },
+    {
+      "name": "Cardiff",
+      "gameCity": "cardiff",
+      "x": -54005.3,
+      "z": -14698.4,
+      "lat": 51.48,
+      "lon": -3.18
+    },
+    {
+      "name": "Carlisle",
+      "gameCity": "carlisle",
+      "x": -45889.2,
+      "z": -39573.5,
+      "lat": 54.8951,
+      "lon": -2.9382
+    },
+    {
+      "name": "Chelmsford",
+      "gameCity": "chelmsford",
+      "x": -36472.1,
+      "z": -12878.6,
+      "lat": 51.73575,
+      "lon": 0.46958
+    },
+    {
+      "name": "Croydon",
+      "gameCity": "croydon",
+      "x": -39570.6,
+      "z": -10454.6,
+      "lat": 51.38333,
+      "lon": -0.1
+    },
+    {
+      "name": "Dover",
+      "gameCity": "dover",
+      "x": -33321.9,
+      "z": -7884.36,
+      "lat": 51.12598,
+      "lon": 1.31257
     },
     {
       "name": "Edinburgh",
       "gameCity": "edinburgh",
       "x": -44900.7,
       "z": -47219.7,
-      "lat": 55.9533,
-      "lon": -3.1883
+      "lat": 55.95206,
+      "lon": -3.19648
     },
     {
-      "name": "Glasgow",
-      "gameCity": "glasgow",
-      "x": -50384.7,
-      "z": -48471.6,
-      "lat": 55.8642,
-      "lon": -4.2518
+      "name": "Felixstowe",
+      "gameCity": "felixstowe",
+      "x": -31664.6,
+      "z": -13837.2,
+      "lat": 51.96375,
+      "lon": 1.3511
+    },
+    {
+      "name": "Grimsby",
+      "gameCity": "grimsby",
+      "x": -36117.9,
+      "z": -26575.2,
+      "lat": 53.56539,
+      "lon": -0.07553
+    },
+    {
+      "name": "Inverness",
+      "gameCity": "inverness",
+      "x": -46444.2,
+      "z": -59141.8,
+      "lat": 57.47908,
+      "lon": -4.22398
     },
     {
       "name": "Liverpool",
       "gameCity": "liverpool",
       "x": -48871.7,
       "z": -29091.8,
-      "lat": 53.4084,
-      "lon": -2.9916
+      "lat": 53.41058,
+      "lon": -2.97794
     },
     {
       "name": "London",
       "gameCity": "london",
       "x": -39546.9,
       "z": -11564.2,
-      "lat": 51.5074,
-      "lon": -0.1278
+      "lat": 51.50853,
+      "lon": -0.12574
     },
     {
       "name": "Manchester",
       "gameCity": "manchester",
       "x": -45548.7,
       "z": -27815.0,
-      "lat": 53.4808,
-      "lon": -2.2426
+      "lat": 53.48095,
+      "lon": -2.23743
+    },
+    {
+      "name": "Newcastle-upon-Tyne",
+      "gameCity": "newcastle",
+      "x": -39778.0,
+      "z": -38787.7,
+      "lat": 54.97328,
+      "lon": -1.61396
+    },
+    {
+      "name": "Plymouth",
+      "gameCity": "plymouth",
+      "x": -60041.4,
+      "z": -7882.32,
+      "lat": 50.37153,
+      "lon": -4.14305
+    },
+    {
+      "name": "Sheffield",
+      "gameCity": "sheffield",
+      "x": -42688.8,
+      "z": -26687.6,
+      "lat": 53.38297,
+      "lon": -1.4659
+    },
+    {
+      "name": "Southampton",
+      "gameCity": "southampton",
+      "x": -46338.7,
+      "z": -7523.25,
+      "lat": 50.90395,
+      "lon": -1.40428
+    },
+    {
+      "name": "Swansea",
+      "gameCity": "swansea",
+      "x": -56896.0,
+      "z": -16881.9,
+      "lat": 51.62079,
+      "lon": -3.94323
     }
   ]
 }
